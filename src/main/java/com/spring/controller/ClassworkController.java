@@ -1,0 +1,209 @@
+package com.spring.controller;
+
+import com.spring.dto.ClassworkDTO;
+import com.spring.dto.SubmissionDTO;
+import com.spring.entity.*;
+import com.spring.mapper.EntityMapper;
+import com.spring.service.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.servlet.http.HttpSession;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Controller
+@RequestMapping("/courses/{courseId}")
+public class ClassworkController {
+
+	@Autowired
+	private CourseService courseService;
+
+	@Autowired
+	private ClassworkService classworkService;
+
+	@Autowired
+	private SubmissionService submissionService;
+
+	@Autowired
+	private CommentService commentService;
+
+	@Autowired
+	private EntityMapper entityMapper;
+
+	@GetMapping("/classwork")
+	public String viewClasswork(@PathVariable("courseId") Integer courseId,
+			@RequestParam(value = "topicId", required = false) Integer topicId, HttpSession session, Model model,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		CourseMemberEntity membership = courseService.getActiveMembership(courseId, user.getId());
+		if (membership == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "You are not enrolled in this class.");
+			return "redirect:/dashboard";
+		}
+
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		CourseEntity course = courseService.findById(courseId);
+		List<ClassworkTopicEntity> topics = classworkService.getCourseTopics(courseId);
+		List<ClassworkEntity> classworkList = classworkService.getCourseClasswork(courseId).stream()
+				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
+				.collect(Collectors.toList());
+
+		model.addAttribute("course", course);
+		model.addAttribute("membership", membership);
+		model.addAttribute("isTeacher", isTeacher);
+		model.addAttribute("activeTab", "classwork");
+		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
+		model.addAttribute("archivedCourses", courseService.getArchivedCourses(user.getId()));
+		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
+		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
+		model.addAttribute("topics", topics);
+		model.addAttribute("classworkList", classworkList);
+		model.addAttribute("selectedTopicId", topicId);
+		return "course_classwork";
+	}
+
+	@PostMapping("/topics/create")
+	public String createTopic(@PathVariable("courseId") Integer courseId, @RequestParam("name") String name,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			classworkService.createTopic(courseId, name, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Topic created.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork";
+	}
+
+	@PostMapping("/topics/{topicId}/delete")
+	public String deleteTopic(@PathVariable("courseId") Integer courseId, @PathVariable("topicId") Integer topicId,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			classworkService.deleteTopic(courseId, topicId, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Topic removed.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork";
+	}
+
+	@PostMapping("/classwork/create")
+	public String createClasswork(@PathVariable("courseId") Integer courseId, @ModelAttribute ClassworkDTO dto,
+			@RequestParam(value = "attachments", required = false) MultipartFile[] files, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		dto.setCourseId(courseId);
+		try {
+			classworkService.createClasswork(dto, files, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Classwork created!");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork";
+	}
+
+	@GetMapping("/classwork/{id}")
+	public String viewClassworkDetail(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		CourseMemberEntity membership = courseService.getActiveMembership(courseId, user.getId());
+		if (membership == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Access denied.");
+			return "redirect:/dashboard";
+		}
+
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		ClassworkEntity cw = classworkService.findById(id);
+		if (cw == null || !cw.getCourse().getId().equals(courseId)
+				|| (!isTeacher && cw.getStatus() != ClassworkEntity.ClassworkStatus.published)) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Classwork not found.");
+			return "redirect:/courses/" + courseId + "/classwork";
+		}
+
+		model.addAttribute("course", cw.getCourse());
+		model.addAttribute("membership", membership);
+		model.addAttribute("isTeacher", isTeacher);
+		model.addAttribute("activeTab", "classwork");
+		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
+		model.addAttribute("archivedCourses", courseService.getArchivedCourses(user.getId()));
+		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
+		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
+		model.addAttribute("cw", cw);
+		model.addAttribute("cwDTO", entityMapper.toClassworkDTO(cw));
+		model.addAttribute("topics", classworkService.getCourseTopics(courseId));
+		model.addAttribute("comments",
+				commentService.getCommentsForTarget(courseId, CommentEntity.TargetType.classwork, id));
+
+		if (isTeacher) {
+			model.addAttribute("submissions", submissionService.getClassworkSubmissions(id));
+		} else {
+			model.addAttribute("mySubmission", submissionService.getStudentSubmission(id, user.getId()));
+		}
+
+		return "classwork_detail";
+	}
+
+	@PostMapping("/classwork/{id}/edit")
+	public String editClasswork(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			@ModelAttribute ClassworkDTO dto,
+			@RequestParam(value = "attachments", required = false) MultipartFile[] files, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		dto.setCourseId(courseId);
+		try {
+			classworkService.updateClasswork(id, dto, files, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Classwork updated.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork/" + id;
+	}
+
+	@PostMapping("/classwork/{id}/delete")
+	public String deleteClasswork(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			classworkService.deleteClasswork(id, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Classwork deleted.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork";
+	}
+
+	@PostMapping("/classwork/{id}/submit")
+	public String submitStudentWork(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			@ModelAttribute SubmissionDTO dto,
+			@RequestParam(value = "attachments", required = false) MultipartFile[] files, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			submissionService.submitWork(id, dto, files, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Work submitted successfully!");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork/" + id;
+	}
+
+	@PostMapping("/classwork/{id}/grade/{submissionId}")
+	public String gradeStudentSubmission(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			@PathVariable("submissionId") Integer submissionId, @ModelAttribute SubmissionDTO dto, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			submissionService.gradeSubmission(submissionId, dto, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Grade saved and returned.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork/" + id;
+	}
+}

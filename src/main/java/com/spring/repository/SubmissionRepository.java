@@ -1,0 +1,14 @@
+package com.spring.repository;
+
+import com.spring.entity.SubmissionEntity;
+import java.util.List;
+
+public interface SubmissionRepository {
+	void saveOrUpdate(SubmissionEntity submission);
+
+	SubmissionEntity findById(Integer id);
+
+	SubmissionEntity findByClassworkAndStudent(Integer classworkId, Integer studentId);
+
+	List<SubmissionEntity> findByClassworkId(Integer classworkId);
+}

@@ -1,0 +1,202 @@
+function toggleModal(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) {
+        el.classList.toggle('hidden');
+    }
+}
+
+function toggleElement(elementId) {
+    const el = document.getElementById(elementId);
+    if (el) {
+        el.classList.toggle('hidden');
+    }
+}
+
+function toggleProfileSection(panelId) {
+    const panel = document.getElementById(panelId);
+    if (panel) {
+        panel.classList.toggle('hidden');
+    }
+}
+
+function togglePlusMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('plusDropdownMenu');
+    if (menu) {
+        menu.classList.toggle('hidden');
+    }
+}
+
+function openClassModal(modalId) {
+    const menu = document.getElementById('plusDropdownMenu');
+    if (menu) {
+        menu.classList.add('hidden');
+    }
+    toggleModal(modalId);
+}
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('dashboardSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar) return;
+
+    if (window.innerWidth <= 900) {
+        sidebar.classList.toggle('open');
+        if (backdrop) {
+            backdrop.classList.toggle('hidden');
+        }
+    } else {
+        sidebar.classList.toggle('collapsed');
+        localStorage.setItem('myclassroom_sidebar_off', sidebar.classList.contains('collapsed'));
+    }
+}
+
+function toggleSidebarGroup(menuId, btn) {
+    const menu = document.getElementById(menuId);
+    if (menu) {
+        menu.classList.toggle('hidden');
+    }
+    if (btn) {
+        btn.classList.toggle('open');
+    }
+}
+
+function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function() {
+        if (btn) {
+            const original = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(function() { btn.textContent = original; }, 1500);
+        }
+    });
+}
+
+function previewProfilePicture(input) {
+    const fileError = document.getElementById('fileErrorMsg');
+    if (fileError) {
+        fileError.classList.add('hidden');
+        fileError.textContent = '';
+    }
+    if (!input.files || !input.files[0]) return;
+
+    const file = input.files[0];
+    if (!file.type.startsWith('image/')) {
+        if (fileError) {
+            fileError.textContent = 'Please select a valid image file (PNG, JPG, GIF, or WebP).';
+            fileError.classList.remove('hidden');
+        }
+        input.value = '';
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        if (fileError) {
+            fileError.textContent = 'Profile picture must be smaller than 5 MB.';
+            fileError.classList.remove('hidden');
+        }
+        input.value = '';
+        return;
+    }
+
+    const managePanel = document.getElementById('manageProfilePanel');
+    if (managePanel) {
+        managePanel.classList.remove('hidden');
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('profilePreviewImg');
+        const placeholder = document.getElementById('profilePreviewPlaceholder');
+        if (img) {
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+        }
+        if (placeholder) {
+            placeholder.classList.add('hidden');
+        }
+    };
+    reader.readAsDataURL(file);
+}
+
+function previewBannerImage(input, previewId) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById(previewId);
+        if (img) {
+            img.src = e.target.result;
+            img.classList.remove('hidden');
+        }
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebar = document.getElementById('dashboardSidebar');
+    if (sidebar && window.innerWidth > 900 && localStorage.getItem('myclassroom_sidebar_off') === 'true') {
+        sidebar.classList.add('collapsed');
+    }
+
+    const manageForm = document.getElementById('profileManageForm');
+    if (manageForm) {
+        manageForm.addEventListener('submit', function(e) {
+            const fullNameInput = document.getElementById('fullName');
+            const nameError = document.getElementById('nameErrorMsg');
+            nameError.classList.add('hidden');
+            fullNameInput.classList.remove('input-invalid');
+
+            const nameVal = fullNameInput.value.trim();
+            if (nameVal.length < 2 || nameVal.length > 100) {
+                nameError.textContent = 'Username must be between 2 and 100 characters.';
+                nameError.classList.remove('hidden');
+                fullNameInput.classList.add('input-invalid');
+                e.preventDefault();
+            }
+        });
+    }
+
+    const pwdForm = document.getElementById('profilePasswordForm');
+    if (pwdForm) {
+        pwdForm.addEventListener('submit', function(e) {
+            const currentPwd = document.getElementById('currentPassword');
+            const newPwd = document.getElementById('newPassword');
+            const confirmPwd = document.getElementById('confirmPassword');
+            const pwdError = document.getElementById('passwordErrorMsg');
+
+            pwdError.classList.add('hidden');
+            currentPwd.classList.remove('input-invalid');
+            newPwd.classList.remove('input-invalid');
+            confirmPwd.classList.remove('input-invalid');
+
+            if (!currentPwd.value) {
+                pwdError.textContent = 'Enter your current password.';
+                pwdError.classList.remove('hidden');
+                currentPwd.classList.add('input-invalid');
+                e.preventDefault();
+            } else if (newPwd.value.length < 6) {
+                pwdError.textContent = 'New password must be at least 6 characters.';
+                pwdError.classList.remove('hidden');
+                newPwd.classList.add('input-invalid');
+                e.preventDefault();
+            } else if (newPwd.value !== confirmPwd.value) {
+                pwdError.textContent = 'New password and confirmation do not match.';
+                pwdError.classList.remove('hidden');
+                confirmPwd.classList.add('input-invalid');
+                e.preventDefault();
+            }
+        });
+    }
+});
+
+window.addEventListener('click', function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.classList.add('hidden');
+    }
+    const plusMenu = document.getElementById('plusDropdownMenu');
+    const plusBtn = document.getElementById('plusMenuBtn');
+    if (plusMenu && !plusMenu.classList.contains('hidden')) {
+        if (!plusMenu.contains(event.target) && event.target !== plusBtn) {
+            plusMenu.classList.add('hidden');
+        }
+    }
+});

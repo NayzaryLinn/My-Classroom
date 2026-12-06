@@ -1,0 +1,158 @@
+package com.spring.controller;
+
+import com.spring.dto.AnnouncementDTO;
+import com.spring.dto.CommentDTO;
+import com.spring.entity.*;
+import com.spring.service.AnnouncementService;
+import com.spring.service.ClassworkService;
+import com.spring.service.CommentService;
+import com.spring.service.CourseService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.servlet.http.HttpSession;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Controller
+@RequestMapping("/courses/{courseId}")
+public class CourseStreamController {
+
+	@Autowired
+	private CourseService courseService;
+
+	@Autowired
+	private AnnouncementService announcementService;
+
+	@Autowired
+	private ClassworkService classworkService;
+
+	@Autowired
+	private CommentService commentService;
+
+	@GetMapping("/stream")
+	public String viewStream(@PathVariable("courseId") Integer courseId, HttpSession session, Model model,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		CourseMemberEntity membership = courseService.getActiveMembership(courseId, user.getId());
+		if (membership == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "You are not enrolled in this class.");
+			return "redirect:/dashboard";
+		}
+
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		CourseEntity course = courseService.findById(courseId);
+		List<AnnouncementEntity> announcements = announcementService.getCourseAnnouncements(courseId);
+		List<CommentEntity> allComments = commentService.getAllCourseComments(courseId);
+		List<ClassworkEntity> upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
+				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
+				.collect(Collectors.toList());
+
+		model.addAttribute("course", course);
+		model.addAttribute("membership", membership);
+		model.addAttribute("isTeacher", isTeacher);
+		model.addAttribute("activeTab", "stream");
+		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
+		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
+		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
+		model.addAttribute("announcements", announcements);
+		model.addAttribute("allComments", allComments);
+		model.addAttribute("upcomingClasswork", upcomingClasswork);
+		return "course_stream";
+	}
+
+	@PostMapping("/regenerate-code")
+	public String regenerateCode(@PathVariable("courseId") Integer courseId, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			CourseEntity updated = courseService.regenerateCourseCode(courseId, user);
+			redirectAttributes.addFlashAttribute("successMessage",
+					"New class code generated: " + updated.getCourseCode());
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/announcements/create")
+	public String createAnnouncement(@PathVariable("courseId") Integer courseId, @ModelAttribute AnnouncementDTO dto,
+			@RequestParam(value = "attachments", required = false) MultipartFile[] files, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		dto.setCourseId(courseId);
+		try {
+			announcementService.createAnnouncement(dto, files, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Announcement posted.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/announcements/{id}/edit")
+	public String editAnnouncement(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			@ModelAttribute AnnouncementDTO dto, HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			announcementService.updateAnnouncement(id, dto, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Announcement updated.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/announcements/{id}/delete")
+	public String deleteAnnouncement(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			announcementService.deleteAnnouncement(id, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Announcement deleted.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/comments/add")
+	public String addComment(@PathVariable("courseId") Integer courseId, @ModelAttribute CommentDTO dto,
+			@RequestParam(value = "redirectUrl", required = false) String redirectUrl, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		dto.setCourseId(courseId);
+		try {
+			commentService.addComment(dto, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Comment added.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		if (redirectUrl != null && !redirectUrl.isBlank()) {
+			return "redirect:" + redirectUrl;
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/comments/{commentId}/delete")
+	public String deleteComment(@PathVariable("courseId") Integer courseId,
+			@PathVariable("commentId") Integer commentId,
+			@RequestParam(value = "redirectUrl", required = false) String redirectUrl, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			commentService.deleteComment(commentId, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Comment removed.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		if (redirectUrl != null && !redirectUrl.isBlank()) {
+			return "redirect:" + redirectUrl;
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+}

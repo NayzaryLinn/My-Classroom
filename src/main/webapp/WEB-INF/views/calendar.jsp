@@ -1,0 +1,118 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:set var="hasSidebar" value="true" scope="request" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Calendar - Google Classroom</title>
+<link rel="stylesheet"
+	href="${pageContext.request.contextPath}/resources/css/style.css">
+</head>
+<body>
+	<jsp:include page="fragments/navbar.jsp" />
+
+	<div class="app-shell">
+		<jsp:include page="fragments/sidebar.jsp" />
+
+		<main class="dashboard-main">
+			<div class="toolbar">
+				<div class="btn-group">
+					<a
+						href="${pageContext.request.contextPath}/calendar?month=${prevMonth}${not empty selectedCourseId ? '&courseId='.concat(selectedCourseId) : ''}"
+						class="btn btn-sm btn-outline">&larr; Prev</a>
+					<h2 style="min-width: 190px; text-align: center;">
+						<c:out value="${monthLabel}" />
+					</h2>
+					<a
+						href="${pageContext.request.contextPath}/calendar?month=${nextMonth}${not empty selectedCourseId ? '&courseId='.concat(selectedCourseId) : ''}"
+						class="btn btn-sm btn-outline">Next &rarr;</a> <a
+						href="${pageContext.request.contextPath}/calendar${not empty selectedCourseId ? '?courseId='.concat(selectedCourseId) : ''}"
+						class="btn btn-sm btn-ghost">Today</a>
+				</div>
+
+				<form action="${pageContext.request.contextPath}/calendar"
+					method="get" class="btn-group">
+					<input type="hidden" name="month" value="${currentMonth}">
+					<select name="courseId" onchange="this.form.submit()"
+						style="min-width: 220px;">
+						<option value="">All Classes</option>
+						<c:forEach var="c" items="${activeCourses}">
+							<option value="${c.id}"
+								${selectedCourseId == c.id ? 'selected' : ''}>
+								<c:out value="${c.courseName}" />
+							</option>
+						</c:forEach>
+					</select>
+				</form>
+			</div>
+
+			<div class="calendar-layout">
+				<!-- Monthly Calendar Grid -->
+				<div class="card calendar-grid-card">
+					<div class="calendar-weekdays">
+						<div>Sun</div>
+						<div>Mon</div>
+						<div>Tue</div>
+						<div>Wed</div>
+						<div>Thu</div>
+						<div>Fri</div>
+						<div>Sat</div>
+					</div>
+					<div class="calendar-days">
+						<c:forEach var="day" items="${calendarDays}">
+							<div
+								class="calendar-cell ${day.inCurrentMonth ? '' : 'other-month'} ${day.isToday ? 'today' : ''}">
+								<div class="calendar-day-num">${day.dayNumber}</div>
+								<div class="calendar-events">
+									<c:forEach var="cw" items="${day.items}">
+										<a
+											href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}"
+											class="calendar-event-pill event-${cw.type}"
+											title="${cw.course.courseName}: ${cw.title}"> <c:out
+												value="${cw.title}" />
+										</a>
+									</c:forEach>
+								</div>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+
+				<!-- Scheduled Deadlines List -->
+				<div class="card">
+					<h3>Scheduled Work</h3>
+					<p class="muted small mb-16">Click any item to view, submit, or
+						grade.</p>
+					<c:choose>
+						<c:when test="${empty scheduledItems}">
+							<p class="muted small">No scheduled assignments with due
+								dates.</p>
+						</c:when>
+						<c:otherwise>
+							<ul class="clean-list">
+								<c:forEach var="cw" items="${scheduledItems}">
+									<li class="calendar-agenda-item">
+										<div class="form-row-between">
+											<span class="badge">${cw.type}</span> <span
+												class="muted xsmall"><c:out
+													value="${cw.course.courseName}" /></span>
+										</div> <a
+										href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}"
+										class="fw-bold" style="display: block; margin-top: 4px;">
+											<c:out value="${cw.title}" />
+									</a>
+										<div class="muted xsmall">Due: ${cw.dueDate}</div>
+									</li>
+								</c:forEach>
+							</ul>
+						</c:otherwise>
+					</c:choose>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+</body>
+</html>

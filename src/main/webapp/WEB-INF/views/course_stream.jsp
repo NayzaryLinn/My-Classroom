@@ -1,0 +1,372 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:set var="hasSidebar" value="true" scope="request" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title><c:out value="${course.courseName}" /> - MyClassroom</title>
+<link rel="stylesheet"
+	href="${pageContext.request.contextPath}/resources/css/style.css">
+</head>
+<body>
+	<jsp:include page="fragments/navbar.jsp" />
+
+	<div class="app-shell">
+		<jsp:include page="fragments/sidebar.jsp" />
+
+		<main class="dashboard-main">
+			<c:if test="${not empty successMessage}">
+				<div class="alert alert-success">
+					<c:out value="${successMessage}" />
+				</div>
+			</c:if>
+			<c:if test="${not empty errorMessage}">
+				<div class="alert alert-error">
+					<c:out value="${errorMessage}" />
+				</div>
+			</c:if>
+
+			<!-- Archived Status Banner -->
+			<c:if test="${course.classStatus == 'archived'}">
+				<div class="archived-notice-bar mb-20">
+					<div>
+						<strong>This class is archived.</strong> <span class="small">All
+							students, announcements, classwork, and grades are preserved.</span>
+					</div>
+					<c:if test="${isTeacher}">
+						<form
+							action="${pageContext.request.contextPath}/courses/${course.id}/archive"
+							method="post">
+							<input type="hidden" name="redirectTo"
+								value="/courses/${course.id}/stream">
+							<button type="submit" class="btn btn-sm btn-primary">Restore
+								Class</button>
+						</form>
+					</c:if>
+				</div>
+			</c:if>
+
+			<!-- Course Hero Banner -->
+			<div class="stream-banner"
+				<c:if test="${not empty course.classImage}">
+                 style="background-image: linear-gradient(rgba(78, 58, 54, 0.56), rgba(78, 58, 54, 0.74)), url('${pageContext.request.contextPath}${course.classImage}'); background-size: cover; background-position: center;"
+             </c:if>>
+				<div>
+					<h1>
+						<c:out value="${course.courseName}" />
+					</h1>
+					<p>
+						<c:out value="${course.section}" />
+						<c:if test="${not empty course.subject}">• <c:out
+								value="${course.subject}" />
+						</c:if>
+					</p>
+					<p class="small">
+						<c:out value="${course.description}" />
+					</p>
+				</div>
+				<c:if test="${isTeacher}">
+					<div class="btn-group">
+						<form
+							action="${pageContext.request.contextPath}/courses/${course.id}/archive"
+							method="post"
+							onsubmit="return confirm('${course.classStatus == 'active' ? 'Archive this class and move it to Archived Classes?' : 'Restore this class to active classes?'}');">
+							<button type="submit" class="btn btn-sm btn-light">
+								${course.classStatus == 'active' ? 'Archive Class' : 'Restore Class'}
+							</button>
+						</form>
+						<button type="button" class="btn btn-sm btn-light"
+							onclick="toggleModal('editCourseModal')">&#9881; Class
+							Settings</button>
+					</div>
+				</c:if>
+			</div>
+
+			<div class="stream-layout">
+				<!-- Left Sidebar -->
+				<div class="stream-sidebar">
+					<c:if test="${isTeacher}">
+						<div class="card mb-16">
+							<div class="form-row-between">
+								<span class="muted small">Class Code</span>
+								<button type="button" class="btn btn-xs btn-ghost"
+									onclick="copyText('${course.courseCode}', this)">Copy</button>
+							</div>
+							<div class="class-code-display">
+								<c:out value="${course.courseCode}" />
+							</div>
+							<form
+								action="${pageContext.request.contextPath}/courses/${course.id}/regenerate-code"
+								method="post" class="mt-12"
+								onsubmit="return confirm('Reset class code? The old code will stop working.');">
+								<button type="submit" class="btn btn-xs btn-outline btn-block">Reset
+									Class Code</button>
+							</form>
+						</div>
+					</c:if>
+
+					<div class="card">
+						<h4>Upcoming Classwork</h4>
+						<c:choose>
+							<c:when test="${empty upcomingClasswork}">
+								<p class="muted small">No work due soon</p>
+							</c:when>
+							<c:otherwise>
+								<ul class="clean-list">
+									<c:forEach var="cw" items="${upcomingClasswork}" end="4">
+										<li><a
+											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}">
+												<c:out value="${cw.title}" />
+										</a>
+											<div class="muted xsmall">
+												<c:out value="${cw.type}" />
+												<c:if test="${not empty cw.dueDate}"> • Due: ${cw.dueDate}</c:if>
+											</div></li>
+									</c:forEach>
+								</ul>
+							</c:otherwise>
+						</c:choose>
+						<a
+							href="${pageContext.request.contextPath}/courses/${course.id}/classwork"
+							class="small-link">View all</a>
+					</div>
+				</div>
+
+				<!-- Main Stream Feed -->
+				<div class="stream-main">
+					<c:choose>
+						<c:when test="${!membership.isMuted}">
+							<div class="card mb-20">
+								<h4 class="mb-16">Create Announcement</h4>
+								<form
+									action="${pageContext.request.contextPath}/courses/${course.id}/announcements/create"
+									method="post" enctype="multipart/form-data" class="form-stack">
+									<input type="text" name="title"
+										placeholder="Announcement title (optional)">
+									<textarea name="content" rows="3" required
+										placeholder="Share an announcement, update, or question with your class..."></textarea>
+									<div class="form-row-between">
+										<input type="file" name="attachments" multiple>
+										<button type="submit" class="btn btn-primary">Publish
+											Announcement</button>
+									</div>
+								</form>
+							</div>
+						</c:when>
+						<c:otherwise>
+							<div class="alert alert-error">You have been muted by your
+								teacher and cannot publish announcements or comments.</div>
+						</c:otherwise>
+					</c:choose>
+
+					<c:choose>
+						<c:when test="${empty announcements}">
+							<div class="empty-state">
+								<h3>No announcements yet</h3>
+								<p>Be the first to publish an announcement to the class
+									stream.</p>
+							</div>
+						</c:when>
+						<c:otherwise>
+							<c:forEach var="ann" items="${announcements}">
+								<div class="card mb-20">
+									<div class="post-header">
+										<div class="post-author">
+											<c:choose>
+												<c:when test="${not empty ann.postedBy.profileImage}">
+													<img
+														src="${pageContext.request.contextPath}${ann.postedBy.profileImage}"
+														alt="${ann.postedBy.fullName}" class="avatar-img">
+												</c:when>
+												<c:otherwise>
+													<span class="avatar-circle">${ann.postedBy.fullName.substring(0,1).toUpperCase()}</span>
+												</c:otherwise>
+											</c:choose>
+											<div>
+												<strong><c:out value="${ann.postedBy.fullName}" /></strong>
+												<div class="muted xsmall">${ann.createdAt}</div>
+											</div>
+										</div>
+										<c:if
+											test="${isTeacher || ann.postedBy.id == sessionScope.loggedInUser.id}">
+											<div class="btn-group">
+												<button type="button" class="btn btn-xs btn-ghost"
+													onclick="toggleElement('edit-ann-${ann.id}')">Edit</button>
+												<form
+													action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/delete"
+													method="post" style="display: inline;">
+													<button type="submit" class="btn btn-xs btn-danger">Delete</button>
+												</form>
+											</div>
+										</c:if>
+									</div>
+
+									<div id="view-ann-${ann.id}" class="post-body">
+										<h4>
+											<c:out value="${ann.title}" />
+										</h4>
+										<p class="pre-wrap">
+											<c:out value="${ann.content}" />
+										</p>
+										<c:if test="${not empty ann.files}">
+											<div class="attachment-list">
+												<c:forEach var="f" items="${ann.files}">
+													<a href="${pageContext.request.contextPath}${f.fileUrl}"
+														target="_blank" class="attachment-chip"> &#128206; <c:out
+															value="${f.fileName}" />
+													</a>
+												</c:forEach>
+											</div>
+										</c:if>
+									</div>
+
+									<form id="edit-ann-${ann.id}"
+										action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/edit"
+										method="post" class="form-stack hidden mt-12">
+										<input type="text" name="title"
+											value="<c:out value='${ann.title}'/>" required>
+										<textarea name="content" rows="3" required><c:out
+												value="${ann.content}" /></textarea>
+										<div class="btn-group">
+											<button type="submit" class="btn btn-sm btn-primary">Save</button>
+											<button type="button" class="btn btn-sm btn-ghost"
+												onclick="toggleElement('edit-ann-${ann.id}')">Cancel</button>
+										</div>
+									</form>
+
+									<div class="comments-section">
+										<c:forEach var="cmt" items="${allComments}">
+											<c:if
+												test="${cmt.targetType == 'announcement' && cmt.targetId == ann.id}">
+												<div class="comment-item">
+													<div class="comment-author-wrap">
+														<c:choose>
+															<c:when test="${not empty cmt.user.profileImage}">
+																<img
+																	src="${pageContext.request.contextPath}${cmt.user.profileImage}"
+																	alt="${cmt.user.fullName}" class="avatar-img sm">
+															</c:when>
+															<c:otherwise>
+																<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
+															</c:otherwise>
+														</c:choose>
+														<div>
+															<strong><c:out value="${cmt.user.fullName}" /></strong> <span
+																class="muted xsmall">${cmt.createdAt}</span>
+															<div>
+																<c:out value="${cmt.content}" />
+															</div>
+														</div>
+													</div>
+													<c:if
+														test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+														<form
+															action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
+															method="post">
+															<button type="submit" class="btn btn-xs btn-ghost">&times;</button>
+														</form>
+													</c:if>
+												</div>
+											</c:if>
+										</c:forEach>
+
+										<c:if test="${!membership.isMuted}">
+											<form
+												action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+												method="post" class="comment-form">
+												<input type="hidden" name="targetType" value="announcement">
+												<input type="hidden" name="targetId" value="${ann.id}">
+												<input type="text" name="content" required
+													placeholder="Add class comment...">
+												<button type="submit" class="btn btn-sm btn-outline">Send</button>
+											</form>
+										</c:if>
+									</div>
+								</div>
+							</c:forEach>
+						</c:otherwise>
+					</c:choose>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<!-- Class Settings Modal -->
+	<c:if test="${isTeacher}">
+		<div id="editCourseModal" class="modal hidden">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Class Settings</h3>
+					<button type="button" class="close-btn"
+						onclick="toggleModal('editCourseModal')">&times;</button>
+				</div>
+				<form
+					action="${pageContext.request.contextPath}/courses/${course.id}/edit"
+					method="post" enctype="multipart/form-data" class="form-stack">
+					<div class="form-group">
+						<label>Class Name *</label> <input type="text" name="courseName"
+							required value="<c:out value='${course.courseName}'/>">
+					</div>
+					<div class="form-group">
+						<label>Section</label> <input type="text" name="section"
+							value="<c:out value='${course.section}'/>">
+					</div>
+					<div class="form-group">
+						<label>Subject</label> <input type="text" name="subject"
+							value="<c:out value='${course.subject}'/>">
+					</div>
+					<div class="form-group">
+						<label>Description</label>
+						<textarea name="description" rows="3"><c:out
+								value="${course.description}" /></textarea>
+					</div>
+					<div class="form-group">
+						<label>Class Banner Image (Upload from Device)</label>
+						<c:if test="${not empty course.classImage}">
+							<img id="classBannerPreview"
+								src="${pageContext.request.contextPath}${course.classImage}"
+								alt="Current Class Banner" class="class-banner-preview">
+						</c:if>
+						<c:if test="${empty course.classImage}">
+							<img id="classBannerPreview" src="" alt="Preview"
+								class="class-banner-preview hidden">
+						</c:if>
+						<input type="file" name="classImageFile" accept="image/*"
+							onchange="previewBannerImage(this, 'classBannerPreview')">
+					</div>
+					<div class="modal-actions">
+						<button type="button" class="btn btn-ghost"
+							onclick="toggleModal('editCourseModal')">Cancel</button>
+						<button type="submit" class="btn btn-primary">Save
+							Settings</button>
+					</div>
+				</form>
+
+				<hr class="divider">
+				<div class="form-stack">
+					<form
+						action="${pageContext.request.contextPath}/courses/${course.id}/archive"
+						method="post">
+						<button type="submit" class="btn btn-outline btn-block">
+							${course.classStatus == 'active' ? 'Archive Class' : 'Restore Class to Active'}
+						</button>
+					</form>
+
+					<c:if test="${membership.isOwner}">
+						<form
+							action="${pageContext.request.contextPath}/courses/${course.id}/delete"
+							method="post"
+							onsubmit="return confirm('Delete this class and all data permanently?');">
+							<button type="submit" class="btn btn-danger btn-block">Delete
+								Class Permanently</button>
+						</form>
+					</c:if>
+				</div>
+			</div>
+		</div>
+	</c:if>
+
+	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+</body>
+</html>
