@@ -4,6 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign In - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -32,11 +33,13 @@
 		<form action="${pageContext.request.contextPath}/login" method="post"
 			class="form-stack">
 			<div class="form-group">
-				<label>Email Address</label> <input type="email" name="email"
-					required placeholder="you@example.com">
+				<label for="loginEmail">Email Address</label> <input id="loginEmail"
+					type="email" name="email" autocomplete="email" required
+					placeholder="you@example.com">
 			</div>
 			<div class="form-group">
-				<label>Password</label> <input type="password" name="password"
+				<label for="loginPassword">Password</label> <input id="loginPassword"
+					type="password" name="password" autocomplete="current-password"
 					required placeholder="Enter your password">
 			</div>
 			<button type="submit" class="btn btn-primary btn-block">Sign

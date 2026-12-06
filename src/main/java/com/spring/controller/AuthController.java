@@ -112,9 +112,13 @@ public class AuthController {
 					currentPassword, newPassword, confirmPassword);
 			session.setAttribute("loggedInUser", updated);
 			redirectAttributes.addFlashAttribute("activeSection", section);
-			redirectAttributes.addFlashAttribute("successMessage",
-					"security".equals(section) ? "Password updated successfully."
-							: "Profile settings saved successfully.");
+			String successMsg = "Profile settings saved successfully.";
+			if ("security".equals(section)) {
+				successMsg = "Password updated successfully.";
+			} else if ("photo".equals(section)) {
+				successMsg = "Profile picture updated successfully.";
+			}
+			redirectAttributes.addFlashAttribute("successMessage", successMsg);
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("activeSection", section);
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());

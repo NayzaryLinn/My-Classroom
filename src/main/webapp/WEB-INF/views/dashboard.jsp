@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Home - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -158,7 +159,7 @@
 										</div>
 									</div>
 
-									<div class="course-card-body">
+									<%-- <div class="course-card-body">
 										<p class="muted small">
 											<c:out value="${c.description}" />
 										</p>
@@ -177,7 +178,7 @@
 												</c:choose>
 											</div>
 										</c:if>
-									</div>
+									</div> --%>
 
 									<div class="course-card-footer">
 										<a

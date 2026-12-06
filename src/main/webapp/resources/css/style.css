@@ -17,7 +17,7 @@
 	--surface-tint: #F6ECEA;
 	--border: #E5D2CE;
 	--text: #4E3A36;
-	--muted: #7D6561;
+	--muted: #6F5854;
 	--danger: #B8423B;
 	--success-bg: #EBF4EE;
 	--success-text: #276340;
@@ -30,6 +30,27 @@
 	box-sizing: border-box;
 	margin: 0;
 	padding: 0;
+	scrollbar-width: thin;
+	scrollbar-color: var(--rosy-100) transparent;
+}
+
+::selection {
+	background: rgba(169, 106, 102, 0.22);
+	color: var(--rosy-600);
+}
+
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--rosy-100);
+	border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+	background: transparent;
 }
 
 body {
@@ -37,15 +58,28 @@ body {
 	background: var(--bg);
 	color: var(--text);
 	line-height: 1.5;
+	caret-color: var(--primary);
+	-webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+	text-wrap: balance;
 }
 
 a {
 	color: var(--primary);
 	text-decoration: none;
+	text-underline-offset: 3px;
 }
 
 a:hover {
 	text-decoration: underline;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+	textarea:focus-visible, [tabindex]:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
 }
 
 /* Navbar & MyClassroom Logo */
@@ -365,6 +399,9 @@ a:hover {
 	font-size: 15px;
 	flex-shrink: 0;
 	color: var(--rosy-400);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .sidebar-link.active .sidebar-icon {
@@ -575,6 +612,15 @@ a:hover {
 	text-decoration: none;
 	transition: all 0.15s ease;
 	font-family: inherit;
+}
+
+.btn:active:not(:disabled) {
+	transform: translateY(1px);
+}
+
+.btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
 }
 
 .btn-primary {
@@ -811,11 +857,19 @@ input.input-invalid {
 	text-align: center;
 	color: var(--primary);
 	font-size: 16px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .profile-menu-arrow {
 	color: var(--muted);
 	font-size: 16px;
+	transition: transform 0.18s ease;
+}
+
+.profile-menu-row[aria-expanded="true"] .profile-menu-arrow {
+	transform: rotate(90deg);
 }
 
 .profile-panel {
@@ -867,6 +921,21 @@ input.input-invalid {
 .badge-danger {
 	background: var(--error-bg);
 	color: var(--error-text);
+}
+
+.badge-assignment {
+	background: #EFE0DD;
+	color: var(--rosy-600);
+}
+
+.badge-material {
+	background: #F4E9E7;
+	color: var(--rosy-500);
+}
+
+.badge-question {
+	background: #F7EAE2;
+	color: #7D4E3D;
 }
 
 /* Auth Pages (Login / Register / Forgot Password) */
@@ -1075,6 +1144,11 @@ input.input-invalid {
 
 .calendar-grid-card {
 	padding: 14px;
+	overflow-x: auto;
+}
+
+.calendar-weekdays, .calendar-days {
+	min-width: 560px;
 }
 
 .calendar-weekdays {
@@ -1386,6 +1460,7 @@ input.input-invalid {
 	line-height: 1.55;
 	text-align: left;
 	white-space: pre-line;
+	overflow-wrap: anywhere;
 	margin: 0;
 }
 
@@ -1424,6 +1499,7 @@ input.input-invalid {
 .comment-text {
 	color: var(--text);
 	font-size: 13.5px;
+	overflow-wrap: anywhere;
 }
 
 .comment-form-pill {
@@ -1700,6 +1776,9 @@ input.input-invalid {
 .sidebar-todo-icon {
 	color: var(--primary);
 	font-size: 14px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .sidebar-sublink.active .sidebar-todo-icon {
@@ -1743,6 +1822,7 @@ input.input-invalid {
 	padding: 1px 8px;
 	font-size: 11px;
 	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 }
 
 .todo-tab.active .todo-tab-count {
@@ -1766,7 +1846,8 @@ input.input-invalid {
 }
 
 .todo-detail-card {
-	border-left: 4px solid var(--primary);
+	border: 1.5px solid var(--rosy-200);
+	background: #FFFDFC;
 }
 
 .todo-detail-badges {
@@ -1814,6 +1895,7 @@ input.input-invalid {
 .todo-group-count {
 	font-weight: 700;
 	color: var(--primary);
+	font-variant-numeric: tabular-nums;
 }
 
 .todo-group-list {
@@ -1908,12 +1990,21 @@ input.input-invalid {
 	min-width: 640px;
 }
 
-.grades-table th, .grades-table td {
+.grades-table td {
 	border-bottom: 1px solid var(--border);
 	border-right: 1px solid var(--border);
 	padding: 12px 14px;
 	text-align: left;
 	vertical-align: middle;
+	font-variant-numeric: tabular-nums;
+}
+
+.grades-table th {
+	border-bottom: 1px solid var(--border);
+	border-right: 1px solid var(--border);
+	padding: 12px 14px;
+	text-align: left;
+	vertical-align: top;
 }
 
 .grades-table th:last-child, .grades-table td:last-child {
@@ -2016,6 +2107,7 @@ input.input-invalid {
 	font-weight: 700;
 	color: var(--rosy-600);
 	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
 }
 
 .submission-review-grid {
@@ -2059,13 +2151,22 @@ input.input-invalid {
 }
 
 .attachment-chip {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	padding: 6px 12px;
 	border: 1px solid var(--border);
 	border-radius: 8px;
 	font-size: 13px;
 	color: var(--text);
 	background: var(--surface-tint);
+	transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.attachment-chip:hover {
+	background: #EFE0DD;
+	border-color: var(--rosy-200);
+	text-decoration: none;
 }
 
 .comments-section {
@@ -2196,8 +2297,21 @@ input.input-invalid {
 	background: none;
 	border: none;
 	font-size: 24px;
+	line-height: 1;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	cursor: pointer;
 	color: var(--muted);
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.close-btn:hover {
+	background: var(--surface-tint);
+	color: var(--rosy-600);
 }
 
 .modal-actions {
@@ -2214,6 +2328,23 @@ input.input-invalid {
 }
 
 @media ( max-width : 900px) {
+	.navbar {
+		padding: 0 14px;
+		gap: 8px;
+	}
+	.navbar-tabs {
+		gap: 4px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.tab-link {
+		padding: 22px 10px;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+	.profile-label, .nav-sep, .nav-course-title {
+		display: none;
+	}
 	.sidebar {
 		position: fixed;
 		left: 0;
@@ -2233,5 +2364,31 @@ input.input-invalid {
 @media ( max-width : 820px) {
 	.stream-layout, .classwork-layout, .detail-layout, .form-row-2 {
 		grid-template-columns: 1fr;
+	}
+}
+
+@media ( max-width : 640px) {
+	.stream-banner {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 14px;
+		padding: 22px 20px;
+	}
+	.invite-form-row {
+		grid-template-columns: 1fr;
+	}
+	.todo-tabs-bar {
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.todo-tab {
+		white-space: nowrap;
+		padding: 10px 12px;
+	}
+	.form-row-between {
+		flex-wrap: wrap;
+	}
+	.auth-card {
+		padding: 24px 20px;
 	}
 }

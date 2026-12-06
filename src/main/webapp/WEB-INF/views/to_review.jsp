@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>To review - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -96,7 +97,7 @@
 													• <a
 														href="${pageContext.request.contextPath}/courses/${sub.classwork.course.id}/classwork/${sub.classwork.id}?view=work">
 														<c:out value="${sub.classwork.title}" />
-													</a> • Submitted ${sub.submittedAt}
+													</a> • Submitted <span class="js-dt">${sub.submittedAt}</span>
 												</div>
 											</div>
 										</div>

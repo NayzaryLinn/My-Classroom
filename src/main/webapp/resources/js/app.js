@@ -12,18 +12,56 @@ function toggleElement(elementId) {
     }
 }
 
-function toggleProfileSection(panelId) {
+function toggleProfileSection(panelId, btn) {
     const panel = document.getElementById(panelId);
-    if (panel) {
-        panel.classList.toggle('hidden');
+    if (!panel) return;
+    const willOpen = panel.classList.contains('hidden');
+    ['manageProfilePanel', 'passwordSecurityPanel'].forEach(function(id) {
+        const p = document.getElementById(id);
+        if (p) p.classList.add('hidden');
+    });
+    ['manageProfileBtn', 'passwordSecurityBtn'].forEach(function(btnId) {
+        const b = document.getElementById(btnId);
+        if (b) b.setAttribute('aria-expanded', 'false');
+    });
+    if (willOpen) {
+        panel.classList.remove('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
     }
+}
+
+function closeAllDropdowns(exceptId) {
+    const ids = ['plusDropdownMenu', 'classCodeDropdown', 'createDropdownMenu'];
+    ids.forEach(function(id) {
+        if (id !== exceptId) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+    });
+    const btns = {
+        plusDropdownMenu: 'plusMenuBtn',
+        classCodeDropdown: 'classCodeMenuBtn',
+        createDropdownMenu: 'createMenuBtn'
+    };
+    Object.keys(btns).forEach(function(menuId) {
+        if (menuId !== exceptId) {
+            const b = document.getElementById(btns[menuId]);
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.querySelectorAll('.ann-dropdown').forEach(function(menu) {
+        if (menu.id !== exceptId) menu.classList.add('hidden');
+    });
 }
 
 function togglePlusMenu(event) {
     if (event) event.stopPropagation();
+    closeAllDropdowns('plusDropdownMenu');
     const menu = document.getElementById('plusDropdownMenu');
+    const btn = document.getElementById('plusMenuBtn');
     if (menu) {
-        menu.classList.toggle('hidden');
+        const isHidden = menu.classList.toggle('hidden');
+        if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
     }
 }
 
@@ -110,6 +148,7 @@ function closeClassCodeMenu() {
 
 function toggleClassCodeMenu(event) {
     if (event) event.stopPropagation();
+    closeAllDropdowns('classCodeDropdown');
     const menu = document.getElementById('classCodeDropdown');
     const btn = document.getElementById('classCodeMenuBtn');
     if (!menu) return;
@@ -142,10 +181,9 @@ function openAnnouncementModal() {
 
 function toggleAnnMenu(event, annId) {
     if (event) event.stopPropagation();
-    const target = document.getElementById('annMenu-' + annId);
-    document.querySelectorAll('.ann-dropdown').forEach(function(menu) {
-        if (menu !== target) menu.classList.add('hidden');
-    });
+    const menuId = 'annMenu-' + annId;
+    closeAllDropdowns(menuId);
+    const target = document.getElementById(menuId);
     if (target) target.classList.toggle('hidden');
 }
 
@@ -183,6 +221,7 @@ function closeCreateMenu() {
 
 function toggleCreateMenu(event) {
     if (event) event.stopPropagation();
+    closeAllDropdowns('createDropdownMenu');
     const menu = document.getElementById('createDropdownMenu');
     const btn = document.getElementById('createMenuBtn');
     if (!menu) return;
@@ -227,7 +266,7 @@ function setAllAudienceCheckboxes(checked) {
     });
 }
 
-function previewProfilePicture(input) {
+function handleProfilePhotoChange(input) {
     const fileError = document.getElementById('fileErrorMsg');
     if (fileError) {
         fileError.classList.add('hidden');
@@ -253,11 +292,6 @@ function previewProfilePicture(input) {
         return;
     }
 
-    const managePanel = document.getElementById('manageProfilePanel');
-    if (managePanel) {
-        managePanel.classList.remove('hidden');
-    }
-
     const reader = new FileReader();
     reader.onload = function(e) {
         const img = document.getElementById('profilePreviewImg');
@@ -268,6 +302,10 @@ function previewProfilePicture(input) {
         }
         if (placeholder) {
             placeholder.classList.add('hidden');
+        }
+        const photoForm = document.getElementById('profilePhotoForm');
+        if (photoForm) {
+            photoForm.submit();
         }
     };
     reader.readAsDataURL(file);
@@ -286,7 +324,26 @@ function previewBannerImage(input, previewId) {
     reader.readAsDataURL(input.files[0]);
 }
 
+function formatIsoTimestamps() {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.querySelectorAll('.js-dt').forEach(function(el) {
+        const raw = el.textContent ? el.textContent.trim() : '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(raw);
+        if (!m) return;
+        const monthName = months[parseInt(m[2], 10) - 1];
+        if (!monthName) return;
+        const day = parseInt(m[3], 10);
+        let hour = parseInt(m[4], 10);
+        const minute = m[5];
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        el.textContent = monthName + ' ' + day + ', ' + m[1] + ' · ' + hour + ':' + minute + ' ' + ampm;
+        el.setAttribute('title', raw);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
+    formatIsoTimestamps();
     const sidebar = document.getElementById('dashboardSidebar');
     if (sidebar && window.innerWidth > 900 && localStorage.getItem('myclassroom_sidebar_off') === 'true') {
         sidebar.classList.add('collapsed');
@@ -376,4 +433,13 @@ window.addEventListener('click', function(event) {
             }
         }
     });
+});
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeAllDropdowns();
+        document.querySelectorAll('.modal:not(.hidden)').forEach(function(m) {
+            m.classList.add('hidden');
+        });
+    }
 });

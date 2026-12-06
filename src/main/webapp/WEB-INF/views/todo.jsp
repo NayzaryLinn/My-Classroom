@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>To-do - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -96,7 +97,7 @@
 							</c:if>
 							<c:if test="${not empty selectedTodo.classwork.totalMarks}"> • ${selectedTodo.classwork.totalMarks} points</c:if>
 							<c:choose>
-								<c:when test="${not empty selectedTodo.classwork.dueDate}"> • Due: ${selectedTodo.classwork.dueDate}</c:when>
+								<c:when test="${not empty selectedTodo.classwork.dueDate}"> • Due: <span class="js-dt">${selectedTodo.classwork.dueDate}</span></c:when>
 								<c:otherwise> • No due date</c:otherwise>
 							</c:choose>
 						</div>
@@ -173,14 +174,19 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<span class="todo-item-icon" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+														<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+														<rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
 													</div>
 													<div class="muted xsmall">
 														<c:out value="${item.classwork.course.courseName}" />
-														• Posted ${item.classwork.createdAt}
+														• Posted <span class="js-dt">${item.classwork.createdAt}</span>
 													</div>
 												</div> <span class="todo-row-meta muted xsmall">No due date</span>
 											</a>
@@ -208,7 +214,12 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<span class="todo-item-icon" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+														<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+														<rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
@@ -217,7 +228,7 @@
 														<c:out value="${item.classwork.course.courseName}" />
 													</div>
 												</div> <span class="todo-row-meta muted xsmall">Due
-													${item.classwork.dueDate}</span>
+													<span class="js-dt">${item.classwork.dueDate}</span></span>
 											</a>
 										</c:forEach>
 									</c:otherwise>
@@ -243,7 +254,12 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<span class="todo-item-icon" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+														<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+														<rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
@@ -252,7 +268,7 @@
 														<c:out value="${item.classwork.course.courseName}" />
 													</div>
 												</div> <span class="todo-row-meta muted xsmall">Due
-													${item.classwork.dueDate}</span>
+													<span class="js-dt">${item.classwork.dueDate}</span></span>
 											</a>
 										</c:forEach>
 									</c:otherwise>
@@ -278,7 +294,12 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<span class="todo-item-icon" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+														<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+														<rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
@@ -287,7 +308,7 @@
 														<c:out value="${item.classwork.course.courseName}" />
 													</div>
 												</div> <span class="todo-row-meta muted xsmall">Due
-													${item.classwork.dueDate}</span>
+													<span class="js-dt">${item.classwork.dueDate}</span></span>
 											</a>
 										</c:forEach>
 									</c:otherwise>
@@ -312,7 +333,13 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=missing<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon missing" aria-hidden="true">&#128203;</span>
+												<span class="todo-item-icon missing" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+														<circle cx="12" cy="12" r="10"></circle>
+														<line x1="12" y1="8" x2="12" y2="12"></line>
+														<line x1="12" y1="16" x2="12.01" y2="16"></line>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
@@ -321,7 +348,7 @@
 														<c:out value="${item.classwork.course.courseName}" />
 													</div>
 												</div> <span class="todo-row-meta todo-missing-date xsmall">Due
-													${item.classwork.dueDate}</span>
+													<span class="js-dt">${item.classwork.dueDate}</span></span>
 											</a>
 										</c:forEach>
 									</div>
@@ -347,14 +374,18 @@
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=done<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
 												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
-												<span class="todo-item-icon done" aria-hidden="true">&#10003;</span>
+												<span class="todo-item-icon done" aria-hidden="true">
+													<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+														<polyline points="20 6 9 17 4 12"></polyline>
+													</svg>
+												</span>
 												<div class="todo-row-info">
 													<div class="todo-row-title">
 														<c:out value="${item.classwork.title}" />
 													</div>
 													<div class="muted xsmall">
 														<c:out value="${item.classwork.course.courseName}" />
-														• Submitted ${item.submission.submittedAt}
+														• Submitted <span class="js-dt">${item.submission.submittedAt}</span>
 													</div>
 												</div> <span class="badge"> <c:choose>
 														<c:when test="${not empty item.submission.marks}">${item.submission.marks}<c:if

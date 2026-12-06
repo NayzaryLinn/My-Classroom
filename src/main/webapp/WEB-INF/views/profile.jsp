@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile Settings - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -30,11 +31,11 @@
 
 				<h2 class="page-heading mb-16">Profile</h2>
 
-				<!-- Top Profile Summary Card with Edit Pencil Badge on Avatar -->
+				<!-- Top Profile Summary Card with Edit Pencil Button on Avatar -->
 				<div class="card profile-hero-card mb-20">
 					<div class="avatar-edit-container"
 						onclick="document.getElementById('profileImageFile').click()"
-						title="Click to change profile photo">
+						title="Edit profile picture">
 						<c:choose>
 							<c:when test="${not empty user.profileImage}">
 								<img id="profilePreviewImg"
@@ -49,8 +50,23 @@
 									class="profile-preview-lg hidden">
 							</c:otherwise>
 						</c:choose>
-						<span class="avatar-edit-badge" aria-hidden="true">&#9998;</span>
+						<button type="button" class="avatar-edit-badge"
+							aria-label="Edit profile picture" title="Edit profile picture">
+							<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M12 20h9"></path>
+								<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+							</svg>
+						</button>
 					</div>
+
+					<form id="profilePhotoForm"
+						action="${pageContext.request.contextPath}/profile" method="post"
+						enctype="multipart/form-data" class="hidden">
+						<input type="hidden" name="section" value="photo">
+						<input type="file" id="profileImageFile" name="profileImageFile"
+							accept="image/png,image/jpeg,image/gif,image/webp"
+							onchange="handleProfilePhotoChange(this)">
+					</form>
 
 					<div class="profile-hero-info">
 						<h3 class="profile-hero-name">
@@ -59,8 +75,9 @@
 						<div class="muted small">
 							<c:out value="${user.email}" />
 						</div>
-						<div class="muted xsmall mt-4">Click the avatar or Manage
-							Profile below to update your photo and details.</div>
+						<div class="muted xsmall mt-4">Click the edit button on your
+							avatar to update your profile picture.</div>
+						<span id="fileErrorMsg" class="field-error hidden"></span>
 					</div>
 				</div>
 
@@ -68,30 +85,25 @@
 				<div class="profile-group-label">Account</div>
 				<div class="card profile-menu-card mb-20">
 					<!-- Row 1: Manage Profile -->
-					<button type="button" class="profile-menu-row"
+					<button type="button" id="manageProfileBtn" class="profile-menu-row"
+						aria-expanded="${activeSection == 'profile' ? 'true' : 'false'}"
 						onclick="toggleProfileSection('manageProfilePanel', this)">
 						<span class="profile-menu-left"> <span
-							class="profile-menu-icon">&#128100;</span> <span>Manage
-								Profile</span>
-						</span> <span class="profile-menu-arrow">&rarr;</span>
+							class="profile-menu-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+									<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+									<circle cx="12" cy="7" r="4"></circle>
+								</svg>
+							</span> <span>Manage Profile</span>
+						</span> <span class="profile-menu-arrow">&rsaquo;</span>
 					</button>
 
 					<div id="manageProfilePanel"
-						class="profile-panel ${activeSection == 'security' ? 'hidden' : ''}">
+						class="profile-panel ${activeSection == 'profile' ? '' : 'hidden'}">
 						<form id="profileManageForm"
 							action="${pageContext.request.contextPath}/profile" method="post"
-							enctype="multipart/form-data" class="form-stack" novalidate>
+							class="form-stack" novalidate>
 							<input type="hidden" name="section" value="profile">
-
-							<div class="form-group">
-								<label for="profileImageFile">Profile Picture (Choose
-									Local File)</label> <input type="file" id="profileImageFile"
-									name="profileImageFile"
-									accept="image/png,image/jpeg,image/gif,image/webp"
-									onchange="previewProfilePicture(this)"> <span
-									class="muted xsmall">PNG, JPG, GIF, or WebP up to 5 MB.</span>
-								<span id="fileErrorMsg" class="field-error hidden"></span>
-							</div>
 
 							<div class="form-group">
 								<label for="fullName">Username / Display Name *</label> <input
@@ -119,12 +131,17 @@
 					<hr class="divider" style="margin: 0;">
 
 					<!-- Row 2: Password & Security -->
-					<button type="button" class="profile-menu-row"
+					<button type="button" id="passwordSecurityBtn" class="profile-menu-row"
+						aria-expanded="${activeSection == 'security' ? 'true' : 'false'}"
 						onclick="toggleProfileSection('passwordSecurityPanel', this)">
 						<span class="profile-menu-left"> <span
-							class="profile-menu-icon">&#128274;</span> <span>Password
-								&amp; Security</span>
-						</span> <span class="profile-menu-arrow">&rarr;</span>
+							class="profile-menu-icon" aria-hidden="true">
+								<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+									<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+									<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+								</svg>
+							</span> <span>Password &amp; Security</span>
+						</span> <span class="profile-menu-arrow">&rsaquo;</span>
 					</button>
 
 					<div id="passwordSecurityPanel"

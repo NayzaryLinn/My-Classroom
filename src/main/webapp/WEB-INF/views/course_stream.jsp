@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -164,7 +165,7 @@
 											</c:choose>
 											<div class="muted xsmall">
 												<c:out value="${cw.type}" />
-												<c:if test="${not empty cw.dueDate}"> • Due: ${cw.dueDate}</c:if>
+												<c:if test="${not empty cw.dueDate}"> • Due: <span class="js-dt">${cw.dueDate}</span></c:if>
 											</div></li>
 									</c:forEach>
 								</ul>
@@ -241,7 +242,7 @@
 																(${ann.allowedUserIds.size()})</span>
 														</c:if>
 													</div>
-													<div class="muted xsmall">${ann.createdAt}</div>
+													<div class="muted xsmall js-dt">${ann.createdAt}</div>
 												</div>
 											</div>
 											<c:if
@@ -334,8 +335,8 @@
 														<div class="comment-body-wrap">
 															<div class="comment-meta-line">
 																<strong><c:out value="${cmt.user.fullName}" /></strong>
-																<span class="muted xsmall">&bull;
-																	${cmt.createdAt}</span>
+																<span class="muted xsmall">&bull; <span
+																	class="js-dt">${cmt.createdAt}</span></span>
 															</div>
 															<div class="comment-text">
 																<c:out value="${cmt.content}" />

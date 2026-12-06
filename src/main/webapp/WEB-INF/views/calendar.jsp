@@ -5,7 +5,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Calendar - Google Classroom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
 </head>
@@ -35,7 +36,7 @@
 					method="get" class="btn-group">
 					<input type="hidden" name="month" value="${currentMonth}">
 					<select name="courseId" onchange="this.form.submit()"
-						style="min-width: 220px;">
+						aria-label="Filter calendar by class" style="min-width: 220px;">
 						<option value="">All Classes</option>
 						<c:forEach var="c" items="${activeCourses}">
 							<option value="${c.id}"
@@ -102,7 +103,7 @@
 										class="fw-bold" style="display: block; margin-top: 4px;">
 											<c:out value="${cw.title}" />
 									</a>
-										<div class="muted xsmall">Due: ${cw.dueDate}</div>
+										<div class="muted xsmall">Due: <span class="js-dt">${cw.dueDate}</span></div>
 									</li>
 								</c:forEach>
 							</ul>

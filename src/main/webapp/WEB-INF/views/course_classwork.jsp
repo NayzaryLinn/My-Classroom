@@ -5,6 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Classwork</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
@@ -189,7 +190,7 @@
 														<div class="muted small">
 															<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
 															<c:choose>
-																<c:when test="${not empty cw.dueDate}">Due ${cw.dueDate}</c:when>
+																<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span></c:when>
 																<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
 															</c:choose>
 														</div>
@@ -242,7 +243,7 @@
 													<div class="muted small">
 														<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
 														<c:choose>
-															<c:when test="${not empty cw.dueDate}">Due ${cw.dueDate}</c:when>
+															<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span></c:when>
 															<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
 														</c:choose>
 													</div>

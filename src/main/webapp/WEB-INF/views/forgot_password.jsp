@@ -4,15 +4,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Reset Password - Google Classroom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reset Password - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
 </head>
 <body class="auth-body">
 	<div class="auth-card">
 		<div class="auth-header">
+			<div class="auth-logo-wrap">
+				<jsp:include page="fragments/logo.jsp" />
+			</div>
 			<h1>Account Recovery</h1>
-			<p>Request a 6-digit password reset code</p>
+			<p class="muted">Request a 6-digit password reset code</p>
 		</div>
 
 		<c:if test="${not empty successMessage}">
@@ -29,7 +33,8 @@
 		<form action="${pageContext.request.contextPath}/forgot-password"
 			method="post" class="form-stack">
 			<div class="form-group">
-				<label>Registered Email</label> <input type="email" name="email"
+				<label for="forgotEmail">Registered Email</label> <input
+					id="forgotEmail" type="email" name="email" autocomplete="email"
 					required value="<c:out value='${resetEmail}'/>"
 					placeholder="you@example.com">
 			</div>
@@ -42,16 +47,20 @@
 		<form action="${pageContext.request.contextPath}/reset-password"
 			method="post" class="form-stack">
 			<div class="form-group">
-				<label>Email</label> <input type="email" name="email" required
-					value="<c:out value='${resetEmail}'/>">
+				<label for="resetEmailInput">Email</label> <input
+					id="resetEmailInput" type="email" name="email" autocomplete="email"
+					required value="<c:out value='${resetEmail}'/>">
 			</div>
 			<div class="form-group">
-				<label>6-Digit Verification Code</label> <input type="text"
-					name="code" required maxlength="6" placeholder="123456">
+				<label for="resetCode">6-Digit Verification Code</label> <input
+					id="resetCode" type="text" name="code"
+					autocomplete="one-time-code" required maxlength="6"
+					placeholder="123456">
 			</div>
 			<div class="form-group">
-				<label>New Password</label> <input type="password"
-					name="newPassword" required minlength="6">
+				<label for="resetNewPassword">New Password</label> <input
+					id="resetNewPassword" type="password" name="newPassword"
+					autocomplete="new-password" required minlength="6">
 			</div>
 			<button type="submit" class="btn btn-primary btn-block">Reset
 				Password</button>

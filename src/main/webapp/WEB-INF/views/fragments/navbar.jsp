@@ -46,17 +46,25 @@
 		<div class="plus-menu-wrap">
 			<button type="button" class="plus-icon-btn" id="plusMenuBtn"
 				onclick="togglePlusMenu(event)" title="Create or join a class"
-				aria-label="Create or join a class">+</button>
+				aria-label="Create or join a class" aria-expanded="false">+</button>
 			<div id="plusDropdownMenu" class="plus-dropdown hidden">
 				<button type="button" class="plus-dropdown-item"
 					onclick="openClassModal('joinModal')">
-					<span class="plus-item-icon">&#128279;</span> <span>Join
-						Class</span>
+					<span class="plus-item-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+							<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+						</svg>
+					</span> <span>Join Class</span>
 				</button>
 				<button type="button" class="plus-dropdown-item"
 					onclick="openClassModal('createModal')">
-					<span class="plus-item-icon">&#10010;</span> <span>Create
-						Class</span>
+					<span class="plus-item-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<line x1="12" y1="5" x2="12" y2="19"></line>
+							<line x1="5" y1="12" x2="19" y2="12"></line>
+						</svg>
+					</span> <span>Create Class</span>
 				</button>
 			</div>
 		</div>
