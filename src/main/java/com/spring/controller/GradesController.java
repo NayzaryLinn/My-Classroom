@@ -112,57 +112,6 @@ public class GradesController {
 		return "course_grades";
 	}
 
-	@GetMapping("/to-review")
-	public String viewToReview(@RequestParam(value = "tab", defaultValue = "toReview") String tab,
-			@RequestParam(value = "courseId", required = false) Integer courseId, HttpSession session, Model model,
-			RedirectAttributes redirectAttributes) {
-		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
-		List<CourseEntity> activeCourses = courseService.getActiveCourses(user.getId());
-		List<CourseEntity> archivedCourses = courseService.getArchivedCourses(user.getId());
-		Map<Integer, String> courseRoleMap = courseService.getUserCourseRoleMap(user.getId());
-
-		List<CourseEntity> teachingCourses = activeCourses.stream()
-				.filter(c -> "teacher".equals(courseRoleMap.get(c.getId()))).collect(Collectors.toList());
-
-		if (teachingCourses.isEmpty()) {
-			redirectAttributes.addFlashAttribute("errorMessage", "Only teachers can access assignment review.");
-			return "redirect:/dashboard";
-		}
-
-		Set<Integer> teachingCourseIds = teachingCourses.stream().map(CourseEntity::getId).collect(Collectors.toSet());
-		Integer selectedCourseId = (courseId != null && teachingCourseIds.contains(courseId)) ? courseId : null;
-		List<Integer> targetCourseIds = selectedCourseId != null ? Collections.singletonList(selectedCourseId)
-				: new ArrayList<>(teachingCourseIds);
-
-		List<SubmissionEntity> allSubmissions = submissionService.getSubmissionsForCoursesWithFiles(targetCourseIds)
-				.stream().filter(s -> s.getStatus() != SubmissionEntity.SubmissionStatus.draft)
-				.collect(Collectors.toList());
-
-		List<SubmissionEntity> toReviewSubmissions = allSubmissions.stream()
-				.filter(s -> s.getStatus() == SubmissionEntity.SubmissionStatus.submitted
-						|| s.getStatus() == SubmissionEntity.SubmissionStatus.late)
-				.collect(Collectors.toList());
-
-		List<SubmissionEntity> reviewedSubmissions = allSubmissions.stream()
-				.filter(s -> s.getStatus() == SubmissionEntity.SubmissionStatus.graded
-						|| s.getStatus() == SubmissionEntity.SubmissionStatus.returned)
-				.collect(Collectors.toList());
-
-		String activeTab = "reviewed".equalsIgnoreCase(tab) ? "reviewed" : "toReview";
-
-		model.addAttribute("activeNav", "toReview");
-		model.addAttribute("activeTab", activeTab);
-		model.addAttribute("activeCourses", activeCourses);
-		model.addAttribute("archivedCourses", archivedCourses);
-		model.addAttribute("courseRoleMap", courseRoleMap);
-		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
-		model.addAttribute("teachingCourses", teachingCourses);
-		model.addAttribute("selectedCourseId", selectedCourseId);
-		model.addAttribute("toReviewSubmissions", toReviewSubmissions);
-		model.addAttribute("reviewedSubmissions", reviewedSubmissions);
-		return "to_review";
-	}
-
 	private String extractLastName(String fullName) {
 		if (fullName == null || fullName.isBlank()) {
 			return "";

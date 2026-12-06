@@ -42,32 +42,34 @@
 	</c:if>
 
 	<div class="navbar-right">
-		<!-- "+" Icon Menu next to User Profile -->
-		<div class="plus-menu-wrap">
-			<button type="button" class="plus-icon-btn" id="plusMenuBtn"
-				onclick="togglePlusMenu(event)" title="Create or join a class"
-				aria-label="Create or join a class" aria-expanded="false">+</button>
-			<div id="plusDropdownMenu" class="plus-dropdown hidden">
-				<button type="button" class="plus-dropdown-item"
-					onclick="openClassModal('joinModal')">
-					<span class="plus-item-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-							<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-							<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-						</svg>
-					</span> <span>Join Class</span>
-				</button>
-				<button type="button" class="plus-dropdown-item"
-					onclick="openClassModal('createModal')">
-					<span class="plus-item-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-							<line x1="12" y1="5" x2="12" y2="19"></line>
-							<line x1="5" y1="12" x2="19" y2="12"></line>
-						</svg>
-					</span> <span>Create Class</span>
-				</button>
+		<c:if test="${empty course && activeNav == 'home'}">
+			<!-- "+" Icon Menu next to User Profile (Dashboard Only) -->
+			<div class="plus-menu-wrap">
+				<button type="button" class="plus-icon-btn" id="plusMenuBtn"
+					onclick="togglePlusMenu(event)" title="Create or join a class"
+					aria-label="Create or join a class" aria-expanded="false">+</button>
+				<div id="plusDropdownMenu" class="plus-dropdown hidden">
+					<button type="button" class="plus-dropdown-item"
+						onclick="openClassModal('joinModal')">
+						<span class="plus-item-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+								<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+							</svg>
+						</span> <span>Join Class</span>
+					</button>
+					<button type="button" class="plus-dropdown-item"
+						onclick="openClassModal('createModal')">
+						<span class="plus-item-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+								<line x1="12" y1="5" x2="12" y2="19"></line>
+								<line x1="5" y1="12" x2="19" y2="12"></line>
+							</svg>
+						</span> <span>Create Class</span>
+					</button>
+				</div>
 			</div>
-		</div>
+		</c:if>
 
 		<a href="${pageContext.request.contextPath}/profile"
 			class="profile-pill" title="Profile Settings"> <c:choose>
@@ -85,68 +87,70 @@
 	</div>
 </nav>
 
-<!-- Shared Create Class Modal -->
-<div id="createModal" class="modal hidden">
-	<div class="modal-content">
-		<div class="modal-header">
-			<h3>Create Class</h3>
-			<button type="button" class="close-btn"
-				onclick="toggleModal('createModal')">&times;</button>
+<c:if test="${empty course && activeNav == 'home'}">
+	<!-- Dashboard-Only Create Class Modal -->
+	<div id="createModal" class="modal hidden">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Create Class</h3>
+				<button type="button" class="close-btn"
+					onclick="toggleModal('createModal')">&times;</button>
+			</div>
+			<form action="${pageContext.request.contextPath}/courses/create"
+				method="post" enctype="multipart/form-data" class="form-stack">
+				<div class="form-group">
+					<label>Class Name *</label> <input type="text" name="courseName"
+						required placeholder="e.g., Enterprise Java Development">
+				</div>
+				<div class="form-group">
+					<label>Section</label> <input type="text" name="section"
+						placeholder="e.g., Batch 23 - Section A">
+				</div>
+				<div class="form-group">
+					<label>Subject</label> <input type="text" name="subject"
+						placeholder="e.g., Software Engineering">
+				</div>
+				<div class="form-group">
+					<label>Description</label>
+					<textarea name="description" rows="3"
+						placeholder="Course syllabus overview..."></textarea>
+				</div>
+				<div class="form-group">
+					<label>Class Banner Image (optional)</label> <input type="file"
+						name="classImageFile" accept="image/*">
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn btn-ghost"
+						onclick="toggleModal('createModal')">Cancel</button>
+					<button type="submit" class="btn btn-primary">Create</button>
+				</div>
+			</form>
 		</div>
-		<form action="${pageContext.request.contextPath}/courses/create"
-			method="post" enctype="multipart/form-data" class="form-stack">
-			<div class="form-group">
-				<label>Class Name *</label> <input type="text" name="courseName"
-					required placeholder="e.g., Enterprise Java Development">
-			</div>
-			<div class="form-group">
-				<label>Section</label> <input type="text" name="section"
-					placeholder="e.g., Batch 23 - Section A">
-			</div>
-			<div class="form-group">
-				<label>Subject</label> <input type="text" name="subject"
-					placeholder="e.g., Software Engineering">
-			</div>
-			<div class="form-group">
-				<label>Description</label>
-				<textarea name="description" rows="3"
-					placeholder="Course syllabus overview..."></textarea>
-			</div>
-			<div class="form-group">
-				<label>Class Banner Image (optional)</label> <input type="file"
-					name="classImageFile" accept="image/*">
-			</div>
-			<div class="modal-actions">
-				<button type="button" class="btn btn-ghost"
-					onclick="toggleModal('createModal')">Cancel</button>
-				<button type="submit" class="btn btn-primary">Create</button>
-			</div>
-		</form>
 	</div>
-</div>
 
-<!-- Shared Join Class Modal -->
-<div id="joinModal" class="modal hidden">
-	<div class="modal-content">
-		<div class="modal-header">
-			<h3>Join Class</h3>
-			<button type="button" class="close-btn"
-				onclick="toggleModal('joinModal')">&times;</button>
+	<!-- Dashboard-Only Join Class Modal -->
+	<div id="joinModal" class="modal hidden">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3>Join Class</h3>
+				<button type="button" class="close-btn"
+					onclick="toggleModal('joinModal')">&times;</button>
+			</div>
+			<form action="${pageContext.request.contextPath}/courses/join"
+				method="post" class="form-stack">
+				<div class="form-group">
+					<label>Class Code</label> <input type="text" name="courseCode"
+						required placeholder="Ask your teacher for the class code">
+				</div>
+				<div class="modal-actions">
+					<button type="button" class="btn btn-ghost"
+						onclick="toggleModal('joinModal')">Cancel</button>
+					<button type="submit" class="btn btn-primary">Join</button>
+				</div>
+			</form>
 		</div>
-		<form action="${pageContext.request.contextPath}/courses/join"
-			method="post" class="form-stack">
-			<div class="form-group">
-				<label>Class Code</label> <input type="text" name="courseCode"
-					required placeholder="Ask your teacher for the class code">
-			</div>
-			<div class="modal-actions">
-				<button type="button" class="btn btn-ghost"
-					onclick="toggleModal('joinModal')">Cancel</button>
-				<button type="submit" class="btn btn-primary">Join</button>
-			</div>
-		</form>
 	</div>
-</div>
+</c:if>
 
 <c:if test="${!hasSidebar}">
 	<div class="container">

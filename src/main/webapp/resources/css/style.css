@@ -988,6 +988,44 @@ input.input-invalid {
 	gap: 12px;
 }
 
+.dashboard-toolbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.dashboard-filter-tabs {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+}
+
+.dashboard-filter-btn {
+	padding: 6px 14px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted);
+	text-decoration: none;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dashboard-filter-btn:hover {
+	background: var(--surface-tint);
+	color: var(--rosy-600);
+	text-decoration: none;
+}
+
+.dashboard-filter-btn.active {
+	background: var(--primary);
+	color: #fff;
+}
+
 .course-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));

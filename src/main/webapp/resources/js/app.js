@@ -90,12 +90,25 @@ function toggleSidebar() {
 }
 
 function toggleSidebarGroup(menuId, btn) {
-    const menu = document.getElementById(menuId);
-    if (menu) {
-        menu.classList.toggle('hidden');
-    }
-    if (btn) {
-        btn.classList.toggle('open');
+    const targetMenu = document.getElementById(menuId);
+    if (!targetMenu) return;
+    const willOpen = targetMenu.classList.contains('hidden');
+
+    ['teachingMenu', 'enrolledMenu', 'archivedMenu'].forEach(function(id) {
+        const menu = document.getElementById(id);
+        if (menu) menu.classList.add('hidden');
+    });
+    document.querySelectorAll('.sidebar-accordion-btn').forEach(function(b) {
+        b.classList.remove('open');
+        b.setAttribute('aria-expanded', 'false');
+    });
+
+    if (willOpen) {
+        targetMenu.classList.remove('hidden');
+        if (btn) {
+            btn.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+        }
     }
 }
 

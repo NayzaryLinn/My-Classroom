@@ -6,7 +6,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Home - MyClassroom</title>
+<title>All Class - MyClassroom</title>
 <link rel="stylesheet"
 	href="${pageContext.request.contextPath}/resources/css/style.css">
 </head>
@@ -32,10 +32,10 @@
 				<div>
 					<h2 class="page-heading">
 						<c:choose>
-							<c:when test="${filterMode == 'teaching'}">Teaching Classes</c:when>
-							<c:when test="${filterMode == 'enrolled'}">Enrolled Classes</c:when>
+							<c:when test="${filterMode == 'teaching'}">Teaching</c:when>
+							<c:when test="${filterMode == 'enrolled'}">Enrolled</c:when>
 							<c:when test="${filterMode == 'archived'}">Archived Classes</c:when>
-							<c:otherwise>Home</c:otherwise>
+							<c:otherwise>All Class</c:otherwise>
 						</c:choose>
 					</h2>
 					<p class="muted small">
@@ -48,6 +48,20 @@
                         </c:otherwise>
 						</c:choose>
 					</p>
+				</div>
+				<div class="dashboard-toolbar-actions">
+					<c:if test="${filterMode != 'archived'}">
+						<div class="dashboard-filter-tabs">
+							<a href="${pageContext.request.contextPath}/dashboard"
+								class="dashboard-filter-btn ${empty filterMode || filterMode == 'all' ? 'active' : ''}">All
+								Class</a> <a
+								href="${pageContext.request.contextPath}/dashboard?filter=teaching"
+								class="dashboard-filter-btn ${filterMode == 'teaching' ? 'active' : ''}">Teaching</a>
+							<a
+								href="${pageContext.request.contextPath}/dashboard?filter=enrolled"
+								class="dashboard-filter-btn ${filterMode == 'enrolled' ? 'active' : ''}">Enrolled</a>
+						</div>
+					</c:if>
 				</div>
 			</div>
 
@@ -87,8 +101,18 @@
 			<!-- Courses Grid: Strictly separates Archived Classes from Active Classes -->
 			<c:set var="displayCourses"
 				value="${filterMode == 'archived' ? archivedCourses : activeCourses}" />
+			<c:set var="matchingCount" value="0" />
+			<c:forEach var="cc" items="${displayCourses}">
+				<c:set var="ccTeacher" value="${courseRoleMap[cc.id] == 'teacher'}" />
+				<c:if
+					test="${filterMode == 'all' || empty filterMode || filterMode == 'archived'
+                           || (filterMode == 'teaching' && ccTeacher)
+                           || (filterMode == 'enrolled' && !ccTeacher)}">
+					<c:set var="matchingCount" value="${matchingCount + 1}" />
+				</c:if>
+			</c:forEach>
 			<c:choose>
-				<c:when test="${empty displayCourses}">
+				<c:when test="${matchingCount == 0}">
 					<div class="empty-state">
 						<c:choose>
 							<c:when test="${filterMode == 'archived'}">
@@ -96,12 +120,17 @@
 								<p>When a teacher archives a class, it moves here and is
 									removed from active classes.</p>
 							</c:when>
+							<c:when test="${filterMode == 'teaching'}">
+								<h3>No teaching classes yet</h3>
+								<p>Click <strong>+ Create Class</strong> to start teaching a new class.</p>
+							</c:when>
+							<c:when test="${filterMode == 'enrolled'}">
+								<h3>No enrolled classes yet</h3>
+								<p>Click <strong>Join Class</strong> and enter a class code from your teacher.</p>
+							</c:when>
 							<c:otherwise>
 								<h3>No active classes yet</h3>
-								<p>
-									Click the <strong>+</strong> button next to your profile at the
-									top right to create or join a class.
-								</p>
+								<p>Click <strong>Join Class</strong> or <strong>+ Create Class</strong> above to get started.</p>
 							</c:otherwise>
 						</c:choose>
 					</div>

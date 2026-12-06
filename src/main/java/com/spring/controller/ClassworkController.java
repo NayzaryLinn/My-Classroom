@@ -258,7 +258,7 @@ public class ClassworkController {
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
-		if (redirectUrl != null && (redirectUrl.startsWith("/courses/" + courseId) || redirectUrl.startsWith("/to-review"))) {
+		if (redirectUrl != null && redirectUrl.startsWith("/courses/" + courseId)) {
 			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/classwork/" + id + "?view=work";

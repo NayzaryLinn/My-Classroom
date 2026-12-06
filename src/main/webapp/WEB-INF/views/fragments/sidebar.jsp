@@ -8,7 +8,7 @@
 	<!-- Primary Navigation: Home & Calendar -->
 	<div class="sidebar-section">
 		<a href="${pageContext.request.contextPath}/dashboard"
-			class="sidebar-link ${empty course && activeNav == 'home' && (empty filterMode || filterMode == 'all') ? 'active' : ''}">
+			class="sidebar-link ${empty course && activeNav == 'home' ? 'active' : ''}">
 			<span class="sidebar-icon" aria-hidden="true">
 				<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
 					<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -30,11 +30,25 @@
 
 	<hr class="sidebar-divider">
 
-	<!-- Active & Archived Course Sections -->
+	<!-- To-Do (above Teaching) & Course Sections -->
 	<div class="sidebar-section sidebar-scroll">
+		<a href="${pageContext.request.contextPath}/todo"
+			class="sidebar-link ${empty course && activeNav == 'todo' ? 'active' : ''}">
+			<span class="sidebar-icon" aria-hidden="true">
+				<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+					<polyline points="9 11 12 14 22 4"></polyline>
+					<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+				</svg>
+			</span> <span class="sidebar-text">To-do</span>
+		</a>
+
 		<!-- Teaching Accordion (Active Classes Only) -->
+		<c:set var="teachingOpen"
+			value="${(empty course && filterMode == 'teaching') || (not empty course && course.classStatus != 'archived' && courseRoleMap[course.id] == 'teacher')}" />
 		<div class="sidebar-group">
-			<button type="button" class="sidebar-link sidebar-accordion-btn"
+			<button type="button"
+				class="sidebar-link sidebar-accordion-btn ${teachingOpen ? 'open' : ''}"
+				aria-expanded="${teachingOpen ? 'true' : 'false'}"
 				onclick="toggleSidebarGroup('teachingMenu', this)">
 				<span class="sidebar-icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -44,24 +58,8 @@
 				</span> <span class="sidebar-text">Teaching</span> <span
 					class="sidebar-chevron">&#9662;</span>
 			</button>
-			<div id="teachingMenu" class="sidebar-submenu">
-				<c:set var="hasTeachingCourse" value="false" />
-				<c:forEach var="tcCheck" items="${activeCourses}">
-					<c:if test="${courseRoleMap[tcCheck.id] == 'teacher'}">
-						<c:set var="hasTeachingCourse" value="true" />
-					</c:if>
-				</c:forEach>
-				<c:if test="${hasTeachingCourse}">
-					<a href="${pageContext.request.contextPath}/to-review"
-						class="sidebar-sublink ${empty course && activeNav == 'toReview' ? 'active' : ''}">
-						<span class="sidebar-todo-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M9 11l3 3L22 4"></path>
-								<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-							</svg>
-						</span> <span>To review</span>
-					</a>
-				</c:if>
+			<div id="teachingMenu"
+				class="sidebar-submenu ${teachingOpen ? '' : 'hidden'}">
 				<a
 					href="${pageContext.request.contextPath}/dashboard?filter=teaching"
 					class="sidebar-sublink ${empty course && filterMode == 'teaching' ? 'active' : ''}">
@@ -81,8 +79,12 @@
 		</div>
 
 		<!-- Enrolled Accordion (Active Classes Only) -->
+		<c:set var="enrolledOpen"
+			value="${(empty course && filterMode == 'enrolled') || (not empty course && course.classStatus != 'archived' && courseRoleMap[course.id] == 'student')}" />
 		<div class="sidebar-group">
-			<button type="button" class="sidebar-link sidebar-accordion-btn"
+			<button type="button"
+				class="sidebar-link sidebar-accordion-btn ${enrolledOpen ? 'open' : ''}"
+				aria-expanded="${enrolledOpen ? 'true' : 'false'}"
 				onclick="toggleSidebarGroup('enrolledMenu', this)">
 				<span class="sidebar-icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -92,16 +94,9 @@
 				</span> <span class="sidebar-text">Enrolled</span>
 				<span class="sidebar-chevron">&#9662;</span>
 			</button>
-			<div id="enrolledMenu" class="sidebar-submenu">
-				<a href="${pageContext.request.contextPath}/todo"
-					class="sidebar-sublink ${empty course && activeNav == 'todo' ? 'active' : ''}">
-					<span class="sidebar-todo-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-							<polyline points="9 11 12 14 22 4"></polyline>
-							<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-						</svg>
-					</span> <span>To-do</span>
-				</a> <a
+			<div id="enrolledMenu"
+				class="sidebar-submenu ${enrolledOpen ? '' : 'hidden'}">
+				<a
 					href="${pageContext.request.contextPath}/dashboard?filter=enrolled"
 					class="sidebar-sublink ${empty course && filterMode == 'enrolled' ? 'active' : ''}">
 					Enrolled Classes </a>
@@ -120,9 +115,12 @@
 		</div>
 
 		<!-- Archived Classes Accordion (Separate from Active Classes) -->
+		<c:set var="archivedOpen"
+			value="${(empty course && filterMode == 'archived') || (not empty course && course.classStatus == 'archived')}" />
 		<div class="sidebar-group">
 			<button type="button"
-				class="sidebar-link sidebar-accordion-btn ${not empty course && course.classStatus == 'archived' ? 'open' : ''}"
+				class="sidebar-link sidebar-accordion-btn ${archivedOpen ? 'open' : ''}"
+				aria-expanded="${archivedOpen ? 'true' : 'false'}"
 				onclick="toggleSidebarGroup('archivedMenu', this)">
 				<span class="sidebar-icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -137,7 +135,7 @@
 				<span class="sidebar-chevron">&#9662;</span>
 			</button>
 			<div id="archivedMenu"
-				class="sidebar-submenu ${filterMode == 'archived' || (not empty course && course.classStatus == 'archived') ? '' : 'hidden'}">
+				class="sidebar-submenu ${archivedOpen ? '' : 'hidden'}">
 				<a
 					href="${pageContext.request.contextPath}/dashboard?filter=archived"
 					class="sidebar-sublink ${empty course && filterMode == 'archived' ? 'active' : ''}">
