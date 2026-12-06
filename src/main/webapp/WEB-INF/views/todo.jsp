@@ -1,0 +1,380 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:set var="hasSidebar" value="true" scope="request" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>To-do - MyClassroom</title>
+<link rel="stylesheet"
+	href="${pageContext.request.contextPath}/resources/css/style.css">
+</head>
+<body>
+	<jsp:include page="fragments/navbar.jsp" />
+
+	<div class="app-shell">
+		<jsp:include page="fragments/sidebar.jsp" />
+
+		<main class="dashboard-main">
+			<div class="container narrow" style="margin-top: 0;">
+				<c:if test="${not empty successMessage}">
+					<div class="alert alert-success">
+						<c:out value="${successMessage}" />
+					</div>
+				</c:if>
+				<c:if test="${not empty errorMessage}">
+					<div class="alert alert-error">
+						<c:out value="${errorMessage}" />
+					</div>
+				</c:if>
+
+				<!-- Top Tabs: Assigned | Missing | Done -->
+				<div class="todo-tabs-bar mb-20">
+					<a
+						href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>"
+						class="todo-tab ${activeTab == 'assigned' ? 'active' : ''}">
+						Assigned <span class="todo-tab-count">${assignedItems.size()}</span>
+					</a> <a
+						href="${pageContext.request.contextPath}/todo?tab=missing<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>"
+						class="todo-tab ${activeTab == 'missing' ? 'active' : ''}">
+						Missing <span class="todo-tab-count">${missingItems.size()}</span>
+					</a> <a
+						href="${pageContext.request.contextPath}/todo?tab=done<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>"
+						class="todo-tab ${activeTab == 'done' ? 'active' : ''}">
+						Done <span class="todo-tab-count">${doneItems.size()}</span>
+					</a>
+				</div>
+
+				<!-- Course Filter Dropdown -->
+				<form action="${pageContext.request.contextPath}/todo" method="get"
+					class="todo-filter-bar mb-20">
+					<input type="hidden" name="tab" value="${activeTab}"> <select
+						name="courseId" class="todo-course-select"
+						onchange="this.form.submit()" aria-label="Filter by class">
+						<option value="">All classes</option>
+						<c:forEach var="ec" items="${enrolledCourses}">
+							<option value="${ec.id}"
+								${selectedCourseId == ec.id ? 'selected' : ''}>
+								<c:out value="${ec.courseName}" />
+								<c:if test="${not empty ec.section}"> (<c:out
+										value="${ec.section}" />)</c:if>
+							</option>
+						</c:forEach>
+					</select>
+				</form>
+
+				<!-- Selected Assignment Details Card (auto-shown when clicked from Stream or To-do row) -->
+				<c:if test="${not empty selectedTodo}">
+					<div class="card todo-detail-card mb-20">
+						<div class="form-row-between">
+							<div class="todo-detail-badges">
+								<span class="badge"><c:out
+										value="${selectedTodo.classwork.course.courseName}" /></span> <span
+									class="badge ${selectedTodo.category == 'missing' ? 'badge-danger' : ''}">
+									<c:choose>
+										<c:when test="${selectedTodo.category == 'done'}">Done • ${selectedTodo.submission.status}</c:when>
+										<c:when test="${selectedTodo.category == 'missing'}">Missing</c:when>
+										<c:otherwise>Assigned</c:otherwise>
+									</c:choose>
+								</span>
+							</div>
+							<a
+								href="${pageContext.request.contextPath}/courses/${selectedTodo.classwork.course.id}/stream"
+								class="small-link">Go to <c:out
+									value="${selectedTodo.classwork.course.courseName}" /> Stream
+							</a>
+						</div>
+
+						<h3 class="mt-12">
+							<c:out value="${selectedTodo.classwork.title}" />
+						</h3>
+						<div class="muted small mt-4">
+							Course: <strong><c:out
+									value="${selectedTodo.classwork.course.courseName}" /></strong>
+							<c:if test="${not empty selectedTodo.classwork.topic}"> • Topic: <c:out
+									value="${empty selectedTodo.classwork.topic.name ? 'Untitled' : selectedTodo.classwork.topic.name}" />
+							</c:if>
+							<c:if test="${not empty selectedTodo.classwork.totalMarks}"> • ${selectedTodo.classwork.totalMarks} points</c:if>
+							<c:choose>
+								<c:when test="${not empty selectedTodo.classwork.dueDate}"> • Due: ${selectedTodo.classwork.dueDate}</c:when>
+								<c:otherwise> • No due date</c:otherwise>
+							</c:choose>
+						</div>
+
+						<c:if test="${not empty selectedTodo.classwork.description}">
+							<hr class="divider">
+							<p class="announcement-text">
+								<c:out value="${selectedTodo.classwork.description}" />
+							</p>
+						</c:if>
+
+						<c:if test="${not empty selectedTodo.classwork.files}">
+							<div class="attachment-list mt-12">
+								<c:forEach var="f" items="${selectedTodo.classwork.files}">
+									<a href="${pageContext.request.contextPath}${f.fileUrl}"
+										target="_blank" class="attachment-chip"> &#128206; <c:out
+											value="${f.fileName}" />
+									</a>
+								</c:forEach>
+							</div>
+						</c:if>
+
+						<c:if
+							test="${not empty selectedTodo.submission && not empty selectedTodo.submission.marks}">
+							<div class="grade-box">
+								Grade: <strong>${selectedTodo.submission.marks}</strong>
+								<c:if test="${not empty selectedTodo.classwork.totalMarks}"> / ${selectedTodo.classwork.totalMarks}</c:if>
+								<c:if test="${not empty selectedTodo.submission.feedback}">
+									<div class="small mt-4">
+										Feedback:
+										<c:out value="${selectedTodo.submission.feedback}" />
+									</div>
+								</c:if>
+							</div>
+						</c:if>
+
+						<div class="modal-actions mt-16">
+							<a
+								href="${pageContext.request.contextPath}/courses/${selectedTodo.classwork.course.id}/classwork/${selectedTodo.classwork.id}"
+								class="btn btn-primary btn-sm"> ${selectedTodo.category == 'done' ? 'View Submission' : 'Open & Submit Assignment'}
+							</a>
+						</div>
+					</div>
+				</c:if>
+
+				<!-- Empty state if user is not enrolled as student in any class -->
+				<c:choose>
+					<c:when test="${empty enrolledCourses}">
+						<div class="empty-state">
+							<h3>No enrolled classes yet</h3>
+							<p class="muted">Join a class as a student to track your
+								assigned, missing, and completed work here.</p>
+						</div>
+					</c:when>
+
+					<c:when test="${activeTab == 'assigned'}">
+						<!-- Assigned Category (grouped by No due date, This week, Next week, Later) -->
+						<div class="todo-group card mb-16">
+							<button type="button" class="todo-group-toggle"
+								onclick="toggleElement('todoNoDueList')">
+								<span>No due date</span> <span class="todo-group-right">
+									<span class="todo-group-count">${noDueDateItems.size()}</span>
+									<span>&#9662;</span>
+								</span>
+							</button>
+							<div id="todoNoDueList" class="todo-group-list">
+								<c:choose>
+									<c:when test="${empty noDueDateItems}">
+										<p class="muted small todo-empty-msg">No assignments
+											without a due date.</p>
+									</c:when>
+									<c:otherwise>
+										<c:forEach var="item" items="${noDueDateItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+														• Posted ${item.classwork.createdAt}
+													</div>
+												</div> <span class="todo-row-meta muted xsmall">No due date</span>
+											</a>
+										</c:forEach>
+									</c:otherwise>
+								</c:choose>
+							</div>
+						</div>
+
+						<div class="todo-group card mb-16">
+							<button type="button" class="todo-group-toggle"
+								onclick="toggleElement('todoThisWeekList')">
+								<span>This week</span> <span class="todo-group-right"> <span
+									class="todo-group-count">${thisWeekItems.size()}</span> <span>&#9662;</span>
+								</span>
+							</button>
+							<div id="todoThisWeekList" class="todo-group-list">
+								<c:choose>
+									<c:when test="${empty thisWeekItems}">
+										<p class="muted small todo-empty-msg">Nothing due this
+											week.</p>
+									</c:when>
+									<c:otherwise>
+										<c:forEach var="item" items="${thisWeekItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+													</div>
+												</div> <span class="todo-row-meta muted xsmall">Due
+													${item.classwork.dueDate}</span>
+											</a>
+										</c:forEach>
+									</c:otherwise>
+								</c:choose>
+							</div>
+						</div>
+
+						<div class="todo-group card mb-16">
+							<button type="button" class="todo-group-toggle"
+								onclick="toggleElement('todoNextWeekList')">
+								<span>Next week</span> <span class="todo-group-right"> <span
+									class="todo-group-count">${nextWeekItems.size()}</span> <span>&#9662;</span>
+								</span>
+							</button>
+							<div id="todoNextWeekList" class="todo-group-list">
+								<c:choose>
+									<c:when test="${empty nextWeekItems}">
+										<p class="muted small todo-empty-msg">Nothing due next
+											week.</p>
+									</c:when>
+									<c:otherwise>
+										<c:forEach var="item" items="${nextWeekItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+													</div>
+												</div> <span class="todo-row-meta muted xsmall">Due
+													${item.classwork.dueDate}</span>
+											</a>
+										</c:forEach>
+									</c:otherwise>
+								</c:choose>
+							</div>
+						</div>
+
+						<div class="todo-group card mb-16">
+							<button type="button" class="todo-group-toggle"
+								onclick="toggleElement('todoLaterList')">
+								<span>Later</span> <span class="todo-group-right"> <span
+									class="todo-group-count">${laterItems.size()}</span> <span>&#9662;</span>
+								</span>
+							</button>
+							<div id="todoLaterList" class="todo-group-list">
+								<c:choose>
+									<c:when test="${empty laterItems}">
+										<p class="muted small todo-empty-msg">No assignments due
+											later.</p>
+									</c:when>
+									<c:otherwise>
+										<c:forEach var="item" items="${laterItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=assigned<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon" aria-hidden="true">&#128203;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+													</div>
+												</div> <span class="todo-row-meta muted xsmall">Due
+													${item.classwork.dueDate}</span>
+											</a>
+										</c:forEach>
+									</c:otherwise>
+								</c:choose>
+							</div>
+						</div>
+					</c:when>
+
+					<c:when test="${activeTab == 'missing'}">
+						<div class="card todo-group">
+							<div class="todo-group-header-static">
+								<span>Missing Assignments</span> <span class="todo-group-count">${missingItems.size()}</span>
+							</div>
+							<c:choose>
+								<c:when test="${empty missingItems}">
+									<p class="muted small todo-empty-msg">Great job — you have
+										no missing assignments!</p>
+								</c:when>
+								<c:otherwise>
+									<div class="todo-group-list">
+										<c:forEach var="item" items="${missingItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=missing<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon missing" aria-hidden="true">&#128203;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+													</div>
+												</div> <span class="todo-row-meta todo-missing-date xsmall">Due
+													${item.classwork.dueDate}</span>
+											</a>
+										</c:forEach>
+									</div>
+								</c:otherwise>
+							</c:choose>
+						</div>
+					</c:when>
+
+					<c:otherwise>
+						<div class="card todo-group">
+							<div class="todo-group-header-static">
+								<span>Completed &amp; Submitted</span> <span
+									class="todo-group-count">${doneItems.size()}</span>
+							</div>
+							<c:choose>
+								<c:when test="${empty doneItems}">
+									<p class="muted small todo-empty-msg">You have not
+										submitted any assignments yet.</p>
+								</c:when>
+								<c:otherwise>
+									<div class="todo-group-list">
+										<c:forEach var="item" items="${doneItems}">
+											<a
+												href="${pageContext.request.contextPath}/todo?tab=done<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
+												class="todo-row ${not empty selectedTodo && selectedTodo.classwork.id == item.classwork.id ? 'selected' : ''}">
+												<span class="todo-item-icon done" aria-hidden="true">&#10003;</span>
+												<div class="todo-row-info">
+													<div class="todo-row-title">
+														<c:out value="${item.classwork.title}" />
+													</div>
+													<div class="muted xsmall">
+														<c:out value="${item.classwork.course.courseName}" />
+														• Submitted ${item.submission.submittedAt}
+													</div>
+												</div> <span class="badge"> <c:choose>
+														<c:when test="${not empty item.submission.marks}">${item.submission.marks}<c:if
+																test="${not empty item.classwork.totalMarks}">/${item.classwork.totalMarks}</c:if>
+														</c:when>
+														<c:otherwise>${item.submission.status}</c:otherwise>
+													</c:choose>
+											</span>
+											</a>
+										</c:forEach>
+									</div>
+								</c:otherwise>
+							</c:choose>
+						</div>
+					</c:otherwise>
+				</c:choose>
+			</div>
+		</main>
+	</div>
+
+	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+</body>
+</html>

@@ -38,6 +38,32 @@ public class FileStorageHelper {
 		return stored;
 	}
 
+	public StoredFile copyExistingFile(String existingFileUrl, String originalName, String fileType, Long fileSize,
+			String subFolder) throws IOException {
+		StoredFile stored = new StoredFile();
+		stored.fileName = originalName != null ? originalName : "file";
+		stored.fileType = fileType;
+		stored.fileSize = fileSize;
+		stored.fileUrl = existingFileUrl;
+
+		if (existingFileUrl != null && existingFileUrl.startsWith("/uploads/")) {
+			String rel = existingFileUrl.substring("/uploads/".length());
+			Path source = uploadRoot.resolve(rel).normalize();
+			if (source.startsWith(uploadRoot) && Files.exists(source) && Files.isRegularFile(source)) {
+				Path targetDir = uploadRoot.resolve(subFolder);
+				if (!Files.exists(targetDir)) {
+					Files.createDirectories(targetDir);
+				}
+				String cleanName = stored.fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+				String storedName = UUID.randomUUID().toString().substring(0, 8) + "_" + cleanName;
+				Path destination = targetDir.resolve(storedName);
+				Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
+				stored.fileUrl = "/uploads/" + subFolder + "/" + storedName;
+			}
+		}
+		return stored;
+	}
+
 	public static class StoredFile {
 		public String fileName;
 		public String fileUrl;

@@ -56,7 +56,11 @@
 				<span class="sidebar-chevron">&#9662;</span>
 			</button>
 			<div id="enrolledMenu" class="sidebar-submenu">
-				<a
+				<a href="${pageContext.request.contextPath}/todo"
+					class="sidebar-sublink ${empty course && activeNav == 'todo' ? 'active' : ''}">
+					<span class="sidebar-todo-icon" aria-hidden="true">&#9745;</span>
+					<span>To-do</span>
+				</a> <a
 					href="${pageContext.request.contextPath}/dashboard?filter=enrolled"
 					class="sidebar-sublink ${empty course && filterMode == 'enrolled' ? 'active' : ''}">
 					Enrolled Classes </a>

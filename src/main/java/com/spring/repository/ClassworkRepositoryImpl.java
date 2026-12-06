@@ -1,6 +1,7 @@
 package com.spring.repository;
 
 import com.spring.entity.ClassworkEntity;
+import com.spring.entity.ClassworkFileEntity;
 import com.spring.entity.ClassworkTopicEntity;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -38,7 +39,7 @@ public class ClassworkRepositoryImpl implements ClassworkRepository {
 	@Override
 	public List<ClassworkTopicEntity> findTopicsByCourseId(Integer courseId) {
 		return currentSession().createQuery(
-				"FROM ClassworkTopicEntity t WHERE t.course.id = :courseId ORDER BY t.displayOrder ASC, t.createdAt ASC",
+				"FROM ClassworkTopicEntity t WHERE t.course.id = :courseId ORDER BY t.createdAt DESC, t.id DESC",
 				ClassworkTopicEntity.class).setParameter("courseId", courseId).getResultList();
 	}
 
@@ -77,5 +78,20 @@ public class ClassworkRepositoryImpl implements ClassworkRepository {
 		return currentSession().createQuery(
 				"SELECT DISTINCT c FROM ClassworkEntity c WHERE c.course.id IN :courseIds ORDER BY c.dueDate ASC, c.createdAt DESC",
 				ClassworkEntity.class).setParameterList("courseIds", courseIds).getResultList();
+	}
+
+	@Override
+	public List<ClassworkEntity> findByCourseIdsWithFiles(List<Integer> courseIds) {
+		if (courseIds == null || courseIds.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return currentSession().createQuery(
+				"SELECT DISTINCT c FROM ClassworkEntity c LEFT JOIN FETCH c.files WHERE c.course.id IN :courseIds ORDER BY c.createdAt DESC",
+				ClassworkEntity.class).setParameterList("courseIds", courseIds).getResultList();
+	}
+
+	@Override
+	public ClassworkFileEntity findFileById(Integer fileId) {
+		return currentSession().get(ClassworkFileEntity.class, fileId);
 	}
 }

@@ -1,6 +1,7 @@
 package com.spring.repository;
 
 import com.spring.entity.ClassworkEntity;
+import com.spring.entity.ClassworkFileEntity;
 import com.spring.entity.ClassworkTopicEntity;
 
 import java.util.List;
@@ -26,4 +27,8 @@ public interface ClassworkRepository {
 	public List<ClassworkEntity> findByCourseId(Integer courseId);
 
 	public List<ClassworkEntity> findByCourseIds(List<Integer> courseIds);
+
+	public List<ClassworkEntity> findByCourseIdsWithFiles(List<Integer> courseIds);
+
+	public ClassworkFileEntity findFileById(Integer fileId);
 }

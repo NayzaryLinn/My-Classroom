@@ -38,6 +38,9 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (Boolean.TRUE.equals(membership.getIsMuted())) {
 			throw new SecurityException("You have been muted by the teacher and cannot post.");
 		}
+		if (dto.getContent() == null || dto.getContent().isBlank()) {
+			throw new IllegalArgumentException("Announcement content is required.");
+		}
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
@@ -104,7 +107,11 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (!isAuthor && !isTeacher) {
 			throw new SecurityException("Not authorized to edit this announcement.");
 		}
-		announcement.setTitle(dto.getTitle().trim());
+		if (dto.getContent() == null || dto.getContent().isBlank()) {
+			throw new IllegalArgumentException("Announcement content is required.");
+		}
+		announcement.setTitle(
+				dto.getTitle() != null && !dto.getTitle().isBlank() ? dto.getTitle().trim() : "Class Announcement");
 		announcement.setContent(dto.getContent().trim());
 		if (isTeacher && dto.getVisibility() != null && !dto.getVisibility().isBlank()) {
 			applyVisibility(announcement, dto, true);

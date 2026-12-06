@@ -11,4 +11,6 @@ public interface SubmissionRepository {
 	SubmissionEntity findByClassworkAndStudent(Integer classworkId, Integer studentId);
 
 	List<SubmissionEntity> findByClassworkId(Integer classworkId);
+
+	List<SubmissionEntity> findByStudentIdAndCourseIds(Integer studentId, List<Integer> courseIds);
 }

@@ -28,4 +28,11 @@ public interface ClassworkService {
 	List<ClassworkEntity> getCourseClasswork(Integer courseId);
 
 	List<ClassworkEntity> getClassworkForCourses(List<Integer> courseIds);
+
+	List<ClassworkEntity> getClassworkWithFilesForCourses(List<Integer> courseIds);
+
+	List<ClassworkEntity> getReusableClassworkForTeacher(Integer currentCourseId, Integer teacherId);
+
+	ClassworkEntity reuseClasswork(Integer targetCourseId, Integer sourceClassworkId, Integer targetTopicId,
+			List<Integer> selectedFileIds, MultipartFile[] extraFiles, UserEntity teacher) throws IOException;
 }

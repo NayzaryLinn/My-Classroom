@@ -110,4 +110,10 @@ public class SubmissionServiceImpl implements SubmissionService {
 	public List<SubmissionEntity> getClassworkSubmissions(Integer classworkId) {
 		return submissionRepository.findByClassworkId(classworkId);
 	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<SubmissionEntity> getStudentSubmissionsForCourses(Integer studentId, List<Integer> courseIds) {
+		return submissionRepository.findByStudentIdAndCourseIds(studentId, courseIds);
+	}
 }

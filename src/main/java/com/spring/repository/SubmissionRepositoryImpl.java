@@ -6,6 +6,7 @@ import org.hibernate.SessionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collections;
 import java.util.List;
 
 @Repository
@@ -41,5 +42,16 @@ public class SubmissionRepositoryImpl implements SubmissionRepository {
 		return currentSession().createQuery(
 				"SELECT DISTINCT s FROM SubmissionEntity s LEFT JOIN FETCH s.files WHERE s.classwork.id = :cwId ORDER BY s.submittedAt DESC",
 				SubmissionEntity.class).setParameter("cwId", classworkId).getResultList();
+	}
+
+	@Override
+	public List<SubmissionEntity> findByStudentIdAndCourseIds(Integer studentId, List<Integer> courseIds) {
+		if (courseIds == null || courseIds.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return currentSession().createQuery(
+				"FROM SubmissionEntity s WHERE s.student.id = :studentId AND s.classwork.course.id IN :courseIds",
+				SubmissionEntity.class).setParameter("studentId", studentId)
+				.setParameterList("courseIds", courseIds).getResultList();
 	}
 }

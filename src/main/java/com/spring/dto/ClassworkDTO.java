@@ -1,6 +1,7 @@
 package com.spring.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -17,4 +18,5 @@ public class ClassworkDTO {
 	private String dueDate;
 	private BigDecimal totalMarks;
 	private String status;
+	private List<Integer> reusedFileIds;
 }

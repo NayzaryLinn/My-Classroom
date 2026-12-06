@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -40,10 +41,11 @@ public class ClassworkServiceImpl implements ClassworkService {
 	@Override
 	public ClassworkTopicEntity createTopic(Integer courseId, String name, UserEntity teacher) {
 		verifyTeacher(courseId, teacher.getId());
+		String cleanName = (name == null || name.isBlank()) ? "Untitled" : name.trim();
 		CourseEntity course = courseRepository.findById(courseId);
 		ClassworkTopicEntity topic = new ClassworkTopicEntity();
 		topic.setCourse(course);
-		topic.setName(name.trim());
+		topic.setName(cleanName);
 		topic.setDisplayOrder(classworkRepository.findTopicsByCourseId(courseId).size() + 1);
 		classworkRepository.saveTopic(topic);
 		return topic;
@@ -68,6 +70,9 @@ public class ClassworkServiceImpl implements ClassworkService {
 	public ClassworkEntity createClasswork(ClassworkDTO dto, MultipartFile[] files, UserEntity teacher)
 			throws IOException {
 		verifyTeacher(dto.getCourseId(), teacher.getId());
+		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+			throw new IllegalArgumentException("Classwork title is required.");
+		}
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 
 		ClassworkEntity cw = new ClassworkEntity();
@@ -83,10 +88,15 @@ public class ClassworkServiceImpl implements ClassworkService {
 				: ClassworkEntity.ClassworkStatus.published);
 
 		if (dto.getTopicId() != null && dto.getTopicId() > 0) {
-			cw.setTopic(classworkRepository.findTopicById(dto.getTopicId()));
+			ClassworkTopicEntity topic = classworkRepository.findTopicById(dto.getTopicId());
+			if (topic == null || !topic.getCourse().getId().equals(dto.getCourseId())) {
+				throw new IllegalArgumentException("Selected topic does not belong to this class.");
+			}
+			cw.setTopic(topic);
 		}
 
 		attachFiles(cw, files);
+		attachReusedFiles(cw, dto.getReusedFileIds(), teacher);
 		classworkRepository.save(cw);
 		return cw;
 	}
@@ -98,6 +108,9 @@ public class ClassworkServiceImpl implements ClassworkService {
 		if (cw == null)
 			return null;
 		verifyTeacher(cw.getCourse().getId(), teacher.getId());
+		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+			throw new IllegalArgumentException("Classwork title is required.");
+		}
 
 		cw.setType(ClassworkEntity.ClassworkType.valueOf(dto.getType()));
 		cw.setTitle(dto.getTitle().trim());
@@ -107,9 +120,15 @@ public class ClassworkServiceImpl implements ClassworkService {
 		if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
 			cw.setStatus(ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus()));
 		}
-		cw.setTopic(
-				dto.getTopicId() != null && dto.getTopicId() > 0 ? classworkRepository.findTopicById(dto.getTopicId())
-						: null);
+		if (dto.getTopicId() != null && dto.getTopicId() > 0) {
+			ClassworkTopicEntity topic = classworkRepository.findTopicById(dto.getTopicId());
+			if (topic == null || !topic.getCourse().getId().equals(cw.getCourse().getId())) {
+				throw new IllegalArgumentException("Selected topic does not belong to this class.");
+			}
+			cw.setTopic(topic);
+		} else {
+			cw.setTopic(null);
+		}
 
 		attachFiles(cw, files);
 		classworkRepository.update(cw);
@@ -130,6 +149,30 @@ public class ClassworkServiceImpl implements ClassworkService {
 				cf.setFileSize(stored.fileSize);
 				cw.getFiles().add(cf);
 			}
+		}
+	}
+
+	private void attachReusedFiles(ClassworkEntity cw, List<Integer> reusedFileIds, UserEntity teacher)
+			throws IOException {
+		if (reusedFileIds == null || reusedFileIds.isEmpty()) {
+			return;
+		}
+		for (Integer fileId : reusedFileIds) {
+			if (fileId == null)
+				continue;
+			ClassworkFileEntity src = classworkRepository.findFileById(fileId);
+			if (src == null || src.getClasswork() == null || src.getClasswork().getCourse() == null)
+				continue;
+			verifyTeacher(src.getClasswork().getCourse().getId(), teacher.getId());
+			FileStorageHelper.StoredFile copied = fileStorageHelper.copyExistingFile(src.getFileUrl(),
+					src.getFileName(), src.getFileType(), src.getFileSize(), "classwork");
+			ClassworkFileEntity cf = new ClassworkFileEntity();
+			cf.setClasswork(cw);
+			cf.setFileName(copied.fileName);
+			cf.setFileUrl(copied.fileUrl);
+			cf.setFileType(copied.fileType);
+			cf.setFileSize(copied.fileSize);
+			cw.getFiles().add(cf);
 		}
 	}
 
@@ -158,5 +201,74 @@ public class ClassworkServiceImpl implements ClassworkService {
 	@Transactional(readOnly = true)
 	public List<ClassworkEntity> getClassworkForCourses(List<Integer> courseIds) {
 		return classworkRepository.findByCourseIds(courseIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ClassworkEntity> getClassworkWithFilesForCourses(List<Integer> courseIds) {
+		return classworkRepository.findByCourseIdsWithFiles(courseIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ClassworkEntity> getReusableClassworkForTeacher(Integer currentCourseId, Integer teacherId) {
+		List<Integer> otherTaughtCourseIds = courseRepository.findActiveMembershipsByUserId(teacherId).stream()
+				.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.teacher
+						&& m.getCourse() != null && !m.getCourse().getId().equals(currentCourseId))
+				.map(m -> m.getCourse().getId()).collect(Collectors.toList());
+		return classworkRepository.findByCourseIdsWithFiles(otherTaughtCourseIds);
+	}
+
+	@Override
+	public ClassworkEntity reuseClasswork(Integer targetCourseId, Integer sourceClassworkId, Integer targetTopicId,
+			List<Integer> selectedFileIds, MultipartFile[] extraFiles, UserEntity teacher) throws IOException {
+		verifyTeacher(targetCourseId, teacher.getId());
+		ClassworkEntity source = classworkRepository.findById(sourceClassworkId);
+		if (source == null || source.getCourse() == null) {
+			throw new IllegalArgumentException("Source classwork not found.");
+		}
+		verifyTeacher(source.getCourse().getId(), teacher.getId());
+
+		CourseEntity targetCourse = courseRepository.findById(targetCourseId);
+		ClassworkEntity copy = new ClassworkEntity();
+		copy.setCourse(targetCourse);
+		copy.setCreatedBy(teacher);
+		copy.setType(source.getType());
+		copy.setTitle(source.getTitle());
+		copy.setDescription(source.getDescription());
+		copy.setTotalMarks(source.getTotalMarks());
+		copy.setDueDate(source.getDueDate());
+		copy.setStatus(ClassworkEntity.ClassworkStatus.published);
+
+		if (targetTopicId != null && targetTopicId > 0) {
+			ClassworkTopicEntity topic = classworkRepository.findTopicById(targetTopicId);
+			if (topic == null || !topic.getCourse().getId().equals(targetCourseId)) {
+				throw new IllegalArgumentException("Selected topic does not belong to this class.");
+			}
+			copy.setTopic(topic);
+		} else if (targetTopicId != null && targetTopicId == -1 && source.getTopic() != null) {
+			String srcTopicName = (source.getTopic().getName() == null || source.getTopic().getName().isBlank())
+					? "Untitled"
+					: source.getTopic().getName().trim();
+			ClassworkTopicEntity matched = classworkRepository.findTopicsByCourseId(targetCourseId).stream()
+					.filter(t -> t.getName() != null && t.getName().equalsIgnoreCase(srcTopicName)).findFirst()
+					.orElse(null);
+			if (matched == null) {
+				matched = createTopic(targetCourseId, srcTopicName, teacher);
+			}
+			copy.setTopic(matched);
+		}
+
+		if (selectedFileIds != null && !selectedFileIds.isEmpty()) {
+			attachReusedFiles(copy, selectedFileIds, teacher);
+		} else if (source.getFiles() != null && !source.getFiles().isEmpty()) {
+			List<Integer> allFileIds = source.getFiles().stream().map(ClassworkFileEntity::getId)
+					.collect(Collectors.toList());
+			attachReusedFiles(copy, allFileIds, teacher);
+		}
+
+		attachFiles(copy, extraFiles);
+		classworkRepository.save(copy);
+		return copy;
 	}
 }

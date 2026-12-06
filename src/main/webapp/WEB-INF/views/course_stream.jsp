@@ -143,15 +143,25 @@
 						<h4>Upcoming Classwork</h4>
 						<c:choose>
 							<c:when test="${empty upcomingClasswork}">
-								<p class="muted small">No work due soon</p>
+								<p class="muted small">Woohoo, no work due soon!</p>
 							</c:when>
 							<c:otherwise>
 								<ul class="clean-list">
 									<c:forEach var="cw" items="${upcomingClasswork}" end="4">
-										<li><a
-											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}">
-												<c:out value="${cw.title}" />
-										</a>
+										<li><c:choose>
+												<c:when test="${isTeacher}">
+													<a
+														href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}">
+														<c:out value="${cw.title}" />
+													</a>
+												</c:when>
+												<c:otherwise>
+													<a
+														href="${pageContext.request.contextPath}/todo?courseId=${course.id}&assignmentId=${cw.id}">
+														<c:out value="${cw.title}" />
+													</a>
+												</c:otherwise>
+											</c:choose>
 											<div class="muted xsmall">
 												<c:out value="${cw.type}" />
 												<c:if test="${not empty cw.dueDate}"> • Due: ${cw.dueDate}</c:if>
@@ -160,104 +170,36 @@
 								</ul>
 							</c:otherwise>
 						</c:choose>
-						<a
-							href="${pageContext.request.contextPath}/courses/${course.id}/classwork"
-							class="small-link">View all</a>
+						<c:choose>
+							<c:when test="${isTeacher}">
+								<a
+									href="${pageContext.request.contextPath}/courses/${course.id}/classwork"
+									class="small-link">View all</a>
+							</c:when>
+							<c:otherwise>
+								<a
+									href="${pageContext.request.contextPath}/todo?courseId=${course.id}"
+									class="small-link">View all</a>
+							</c:otherwise>
+						</c:choose>
 					</div>
 				</div>
 
 				<!-- Main Stream Feed -->
 				<div class="stream-main">
 					<div class="announcements-header mb-16">
-						<h3>Announcements</h3>
+						<h1></h1>
 						<c:if test="${!membership.isMuted}">
 							<button type="button" id="newAnnouncementBtn"
-								class="btn btn-primary" onclick="toggleAnnouncementForm()">+
+								class="btn btn-primary" onclick="openAnnouncementModal()">+
 								New Announcement</button>
 						</c:if>
 					</div>
 
-					<c:choose>
-						<c:when test="${!membership.isMuted}">
-							<div id="newAnnouncementCard" class="card mb-20 hidden">
-								<div class="form-row-between mb-16">
-									<h4>Create Announcement</h4>
-									<button type="button" class="btn btn-xs btn-ghost"
-										onclick="toggleAnnouncementForm(false)">Cancel</button>
-								</div>
-								<form
-									action="${pageContext.request.contextPath}/courses/${course.id}/announcements/create"
-									method="post" enctype="multipart/form-data" class="form-stack">
-									<input type="text" id="newAnnouncementTitle" name="title"
-										placeholder="Announcement title (optional)">
-									<textarea name="content" rows="3" required
-										placeholder="Share an announcement, update, or question with your class..."></textarea>
-									<c:if test="${isTeacher}">
-										<div class="audience-box">
-											<label class="audience-label">Who can see this
-												announcement</label>
-											<div class="audience-options">
-												<label class="audience-radio"> <input type="radio"
-													name="visibility" value="all" checked
-													onchange="toggleAudiencePicker(false)"> Everyone in
-													class
-												</label> <label class="audience-radio"> <input type="radio"
-													name="visibility" value="selected"
-													onchange="toggleAudiencePicker(true)"> Select
-													specific people
-												</label>
-											</div>
-											<div id="announcementAudiencePicker"
-												class="audience-picker hidden">
-												<div class="audience-picker-actions">
-													<span class="muted xsmall">Checked people can see
-														this announcement; unchecked cannot.</span>
-													<div class="btn-group">
-														<button type="button" class="btn btn-xs btn-ghost"
-															onclick="setAllAudienceCheckboxes(true)">Select
-															All</button>
-														<button type="button" class="btn btn-xs btn-ghost"
-															onclick="setAllAudienceCheckboxes(false)">Clear
-															All</button>
-													</div>
-												</div>
-												<div class="audience-list">
-													<c:set var="hasOtherMembers" value="false" />
-													<c:forEach var="m" items="${courseMembers}">
-														<c:if test="${m.user.id != sessionScope.loggedInUser.id}">
-															<c:set var="hasOtherMembers" value="true" />
-															<label class="audience-member-row"> <input
-																type="checkbox" name="allowedUserIds"
-																value="${m.user.id}" checked> <span><c:out
-																		value="${m.user.fullName}" /></span> <span class="badge">${m.memberRole}</span>
-															</label>
-														</c:if>
-													</c:forEach>
-													<c:if test="${!hasOtherMembers}">
-														<p class="muted xsmall">No other members in this class
-															yet.</p>
-													</c:if>
-												</div>
-											</div>
-										</div>
-									</c:if>
-									<div class="form-row-between">
-										<input type="file" name="attachments" multiple>
-										<div class="btn-group">
-											<button type="button" class="btn btn-ghost"
-												onclick="toggleAnnouncementForm(false)">Cancel</button>
-											<button type="submit" class="btn btn-primary">Publish
-												Announcement</button>
-										</div>
-									</div>
-								</form>
-							</div>
-						</c:when>
-						<c:otherwise>
-							<div class="alert alert-error">You have been muted by your
-								teacher and cannot publish announcements or comments.</div>
-						</c:otherwise>
-					</c:choose>
+					<c:if test="${membership.isMuted}">
+						<div class="alert alert-error mb-20">You have been muted by
+							your teacher and cannot publish announcements or comments.</div>
+					</c:if>
 
 					<c:choose>
 						<c:when test="${empty announcements}">
@@ -269,75 +211,111 @@
 						</c:when>
 						<c:otherwise>
 							<c:forEach var="ann" items="${announcements}">
-								<div class="card mb-20">
-									<div class="post-header">
-										<div class="post-author">
-											<c:choose>
-												<c:when test="${not empty ann.postedBy.profileImage}">
-													<img
-														src="${pageContext.request.contextPath}${ann.postedBy.profileImage}"
-														alt="${ann.postedBy.fullName}" class="avatar-img">
-												</c:when>
-												<c:otherwise>
-													<span class="avatar-circle">${ann.postedBy.fullName.substring(0,1).toUpperCase()}</span>
-												</c:otherwise>
-											</c:choose>
-											<div>
-												<strong><c:out value="${ann.postedBy.fullName}" /></strong>
-												<c:if test="${isTeacher && ann.restricted}">
-													<span class="badge">Restricted (${ann.allowedUserIds.size()})</span>
-												</c:if>
-												<div class="muted xsmall">${ann.createdAt}</div>
+								<c:set var="annCommentCount" value="0" />
+								<c:forEach var="cmt" items="${allComments}">
+									<c:if
+										test="${cmt.targetType == 'announcement' && cmt.targetId == ann.id}">
+										<c:set var="annCommentCount" value="${annCommentCount + 1}" />
+									</c:if>
+								</c:forEach>
+
+								<div class="card announcement-card mb-20">
+									<div class="announcement-card-top">
+										<div class="post-header">
+											<div class="post-author">
+												<c:choose>
+													<c:when test="${not empty ann.postedBy.profileImage}">
+														<img
+															src="${pageContext.request.contextPath}${ann.postedBy.profileImage}"
+															alt="${ann.postedBy.fullName}" class="avatar-img">
+													</c:when>
+													<c:otherwise>
+														<span class="avatar-circle">${ann.postedBy.fullName.substring(0,1).toUpperCase()}</span>
+													</c:otherwise>
+												</c:choose>
+												<div>
+													<div class="post-author-name-row">
+														<strong><c:out value="${ann.postedBy.fullName}" /></strong>
+														<c:if test="${isTeacher && ann.restricted}">
+															<span class="badge">Restricted
+																(${ann.allowedUserIds.size()})</span>
+														</c:if>
+													</div>
+													<div class="muted xsmall">${ann.createdAt}</div>
+												</div>
 											</div>
+											<c:if
+												test="${isTeacher || ann.postedBy.id == sessionScope.loggedInUser.id}">
+												<div class="ann-menu-wrap">
+													<button type="button" class="kebab-btn ann-kebab-btn"
+														onclick="toggleAnnMenu(event, ${ann.id})"
+														title="Announcement options"
+														aria-label="Announcement options">&#8942;</button>
+													<div id="annMenu-${ann.id}"
+														class="class-dropdown ann-dropdown hidden">
+														<button type="button" class="class-dropdown-item"
+															onclick="openEditAnnouncement(${ann.id})">Edit</button>
+														<form
+															action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/delete"
+															method="post"
+															onsubmit="return confirm('Delete this announcement?');">
+															<button type="submit"
+																class="class-dropdown-item danger-item">Delete</button>
+														</form>
+													</div>
+												</div>
+											</c:if>
 										</div>
-										<c:if
-											test="${isTeacher || ann.postedBy.id == sessionScope.loggedInUser.id}">
+
+										<div id="view-ann-${ann.id}" class="post-body">
+											<c:if
+												test="${not empty ann.title && ann.title != 'Class Announcement'}">
+												<h4 class="announcement-title">
+													<c:out value="${ann.title}" />
+												</h4>
+											</c:if>
+											<p class="announcement-text"><c:out value="${ann.content}" /></p>
+											<c:if test="${not empty ann.files}">
+												<div class="attachment-list">
+													<c:forEach var="f" items="${ann.files}">
+														<a href="${pageContext.request.contextPath}${f.fileUrl}"
+															target="_blank" class="attachment-chip"> &#128206; <c:out
+																value="${f.fileName}" />
+														</a>
+													</c:forEach>
+												</div>
+											</c:if>
+										</div>
+
+										<form id="edit-ann-${ann.id}"
+											action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/edit"
+											method="post" class="form-stack hidden mt-12">
+											<input type="text" name="title"
+												value="<c:out value='${ann.title}'/>" required>
+											<textarea name="content" rows="3" required><c:out
+													value="${ann.content}" /></textarea>
 											<div class="btn-group">
-												<button type="button" class="btn btn-xs btn-ghost"
-													onclick="toggleElement('edit-ann-${ann.id}')">Edit</button>
-												<form
-													action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/delete"
-													method="post" style="display: inline;">
-													<button type="submit" class="btn btn-xs btn-danger">Delete</button>
-												</form>
+												<button type="submit" class="btn btn-sm btn-primary">Save</button>
+												<button type="button" class="btn btn-sm btn-ghost"
+													onclick="toggleElement('edit-ann-${ann.id}')">Cancel</button>
 											</div>
-										</c:if>
+										</form>
 									</div>
 
-									<div id="view-ann-${ann.id}" class="post-body">
-										<h4>
-											<c:out value="${ann.title}" />
-										</h4>
-										<p class="pre-wrap">
-											<c:out value="${ann.content}" />
-										</p>
-										<c:if test="${not empty ann.files}">
-											<div class="attachment-list">
-												<c:forEach var="f" items="${ann.files}">
-													<a href="${pageContext.request.contextPath}${f.fileUrl}"
-														target="_blank" class="attachment-chip"> &#128206; <c:out
-															value="${f.fileName}" />
-													</a>
-												</c:forEach>
-											</div>
-										</c:if>
-									</div>
-
-									<form id="edit-ann-${ann.id}"
-										action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/edit"
-										method="post" class="form-stack hidden mt-12">
-										<input type="text" name="title"
-											value="<c:out value='${ann.title}'/>" required>
-										<textarea name="content" rows="3" required><c:out
-												value="${ann.content}" /></textarea>
-										<div class="btn-group">
-											<button type="submit" class="btn btn-sm btn-primary">Save</button>
-											<button type="button" class="btn btn-sm btn-ghost"
-												onclick="toggleElement('edit-ann-${ann.id}')">Cancel</button>
+									<div class="announcement-comments-area">
+										<div class="comment-count-row">
+											<svg class="comment-count-icon" viewBox="0 0 24 24"
+												width="18" height="18" fill="none" stroke="currentColor"
+												stroke-width="2" stroke-linecap="round"
+												stroke-linejoin="round" aria-hidden="true">
+												<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+												<circle cx="9" cy="7" r="4"></circle>
+												<path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+												<path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+											</svg>
+											<span>${annCommentCount} class ${annCommentCount == 1 ? 'comment' : 'comments'}</span>
 										</div>
-									</form>
 
-									<div class="comments-section">
 										<c:forEach var="cmt" items="${allComments}">
 											<c:if
 												test="${cmt.targetType == 'announcement' && cmt.targetId == ann.id}">
@@ -353,10 +331,13 @@
 																<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
 															</c:otherwise>
 														</c:choose>
-														<div>
-															<strong><c:out value="${cmt.user.fullName}" /></strong> <span
-																class="muted xsmall">${cmt.createdAt}</span>
-															<div>
+														<div class="comment-body-wrap">
+															<div class="comment-meta-line">
+																<strong><c:out value="${cmt.user.fullName}" /></strong>
+																<span class="muted xsmall">&bull;
+																	${cmt.createdAt}</span>
+															</div>
+															<div class="comment-text">
 																<c:out value="${cmt.content}" />
 															</div>
 														</div>
@@ -366,7 +347,8 @@
 														<form
 															action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
 															method="post">
-															<button type="submit" class="btn btn-xs btn-ghost">&times;</button>
+															<button type="submit" class="btn btn-xs btn-ghost"
+																title="Delete comment">&times;</button>
 														</form>
 													</c:if>
 												</div>
@@ -376,12 +358,34 @@
 										<c:if test="${!membership.isMuted}">
 											<form
 												action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-												method="post" class="comment-form">
+												method="post" class="comment-form-pill">
 												<input type="hidden" name="targetType" value="announcement">
 												<input type="hidden" name="targetId" value="${ann.id}">
+												<c:choose>
+													<c:when
+														test="${not empty sessionScope.loggedInUser.profileImage}">
+														<img
+															src="${pageContext.request.contextPath}${sessionScope.loggedInUser.profileImage}"
+															alt="${sessionScope.loggedInUser.fullName}"
+															class="avatar-img sm">
+													</c:when>
+													<c:otherwise>
+														<span class="avatar-circle sm">${sessionScope.loggedInUser.fullName.substring(0,1).toUpperCase()}</span>
+													</c:otherwise>
+												</c:choose>
 												<input type="text" name="content" required
+													class="comment-pill-input"
 													placeholder="Add class comment...">
-												<button type="submit" class="btn btn-sm btn-outline">Send</button>
+												<button type="submit" class="comment-send-btn"
+													title="Send comment" aria-label="Send comment">
+													<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+														stroke="currentColor" stroke-width="1.8"
+														stroke-linecap="round" stroke-linejoin="round"
+														aria-hidden="true">
+														<line x1="22" y1="2" x2="11" y2="13"></line>
+														<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+													</svg>
+												</button>
 											</form>
 										</c:if>
 									</div>
@@ -393,6 +397,107 @@
 			</div>
 		</main>
 	</div>
+
+	<!-- New Announcement Modal (Post) -->
+	<c:if test="${!membership.isMuted}">
+		<div id="newAnnouncementModal" class="modal hidden">
+			<div class="modal-content announce-modal-content">
+				<div class="modal-header">
+					<h3>Post</h3>
+					<button type="button" class="close-btn"
+						onclick="toggleModal('newAnnouncementModal')">&times;</button>
+				</div>
+				<form
+					action="${pageContext.request.contextPath}/courses/${course.id}/announcements/create"
+					method="post" enctype="multipart/form-data" class="form-stack">
+					<c:if test="${isTeacher}">
+						<div class="audience-box">
+							<label class="audience-label">Who can see this
+								announcement</label>
+							<div class="audience-options">
+								<label class="audience-radio"> <input type="radio"
+									name="visibility" value="all" checked
+									onchange="toggleAudiencePicker(false)"> Everyone in
+									class
+								</label> <label class="audience-radio"> <input type="radio"
+									name="visibility" value="selected"
+									onchange="toggleAudiencePicker(true)"> Select specific
+									people
+								</label>
+							</div>
+							<div id="announcementAudiencePicker"
+								class="audience-picker hidden">
+								<div class="audience-picker-actions">
+									<span class="muted xsmall">Checked people can see this
+										announcement; unchecked cannot.</span>
+									<div class="btn-group">
+										<button type="button" class="btn btn-xs btn-ghost"
+											onclick="setAllAudienceCheckboxes(true)">Select All</button>
+										<button type="button" class="btn btn-xs btn-ghost"
+											onclick="setAllAudienceCheckboxes(false)">Clear All</button>
+									</div>
+								</div>
+								<div class="audience-list">
+									<c:set var="hasOtherMembers" value="false" />
+									<c:forEach var="m" items="${courseMembers}">
+										<c:if test="${m.user.id != sessionScope.loggedInUser.id}">
+											<c:set var="hasOtherMembers" value="true" />
+											<label class="audience-member-row"> <input
+												type="checkbox" name="allowedUserIds" value="${m.user.id}"
+												checked> <span><c:out
+														value="${m.user.fullName}" /></span> <span class="badge">${m.memberRole}</span>
+											</label>
+										</c:if>
+									</c:forEach>
+									<c:if test="${!hasOtherMembers}">
+										<p class="muted xsmall">No other members in this class
+											yet.</p>
+									</c:if>
+								</div>
+							</div>
+						</div>
+					</c:if>
+
+					<div class="announce-compose-box">
+						<label class="announce-compose-label" for="newAnnouncementContent">Announce
+							something to your class</label> <input type="text"
+							id="newAnnouncementTitle" name="title"
+							class="announce-title-input"
+							placeholder="Announcement title (optional)">
+						<textarea id="newAnnouncementContent" name="content" rows="4"
+							required class="announce-textarea"
+							placeholder="Write your announcement..."></textarea>
+					</div>
+
+					<input id="annFileInput" type="file" name="attachments" multiple
+						class="hidden"
+						onchange="updateSelectedFileNames(this, 'annSelectedFiles')">
+					<div id="annSelectedFiles" class="muted xsmall hidden"></div>
+
+					<div class="announce-modal-footer">
+						<div class="announce-attach-actions">
+							<label for="annFileInput" class="attach-circle-btn"
+								title="Upload file attachment"
+								aria-label="Upload file attachment"> <svg
+									viewBox="0 0 24 24" width="18" height="18" fill="none"
+									stroke="currentColor" stroke-width="2" stroke-linecap="round"
+									stroke-linejoin="round" aria-hidden="true">
+									<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+									<polyline points="17 8 12 3 7 8"></polyline>
+									<line x1="12" y1="3" x2="12" y2="15"></line>
+								</svg>
+							</label>
+						</div>
+						<div class="btn-group">
+							<button type="button" class="btn btn-ghost"
+								onclick="toggleModal('newAnnouncementModal')">Cancel</button>
+							<button type="submit" class="btn btn-primary announce-post-btn">Post</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+	</c:if>
 
 	<!-- Class Settings Modal -->
 	<c:if test="${isTeacher}">

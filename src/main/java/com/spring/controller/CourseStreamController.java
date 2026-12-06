@@ -7,6 +7,7 @@ import com.spring.service.AnnouncementService;
 import com.spring.service.ClassworkService;
 import com.spring.service.CommentService;
 import com.spring.service.CourseService;
+import com.spring.service.SubmissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,7 +16,12 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,6 +40,9 @@ public class CourseStreamController {
 
 	@Autowired
 	private CommentService commentService;
+
+	@Autowired
+	private SubmissionService submissionService;
 
 	@GetMapping("/stream")
 	public String viewStream(@PathVariable("courseId") Integer courseId, HttpSession session, Model model,
@@ -55,9 +64,32 @@ public class CourseStreamController {
 				.filter(c -> c.getTargetType() != CommentEntity.TargetType.announcement
 						|| (c.getTargetId() != null && visibleAnnouncementIds.contains(c.getTargetId())))
 				.collect(Collectors.toList());
-		List<ClassworkEntity> upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
-				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
-				.collect(Collectors.toList());
+		LocalDateTime now = LocalDateTime.now();
+		List<ClassworkEntity> upcomingClasswork;
+		if (isTeacher) {
+			upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
+					.filter(cw -> cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
+					.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
+					.collect(Collectors.toList());
+		} else {
+			Map<Integer, SubmissionEntity> submissionMap = new HashMap<>();
+			for (SubmissionEntity sub : submissionService.getStudentSubmissionsForCourses(user.getId(),
+					Collections.singletonList(courseId))) {
+				if (sub.getClasswork() != null) {
+					submissionMap.put(sub.getClasswork().getId(), sub);
+				}
+			}
+			upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
+					.filter(cw -> cw.getStatus() == ClassworkEntity.ClassworkStatus.published
+							&& cw.getType() == ClassworkEntity.ClassworkType.assignment
+							&& cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
+					.filter(cw -> {
+						SubmissionEntity sub = submissionMap.get(cw.getId());
+						return sub == null || sub.getStatus() == SubmissionEntity.SubmissionStatus.draft;
+					})
+					.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
+					.collect(Collectors.toList());
+		}
 
 		model.addAttribute("course", course);
 		model.addAttribute("membership", membership);

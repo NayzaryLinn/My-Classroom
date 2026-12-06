@@ -132,24 +132,90 @@ function copyClassCode(code) {
     });
 }
 
-function toggleAnnouncementForm(forceShow) {
-    const card = document.getElementById('newAnnouncementCard');
-    if (!card) return;
-    if (typeof forceShow === 'boolean') {
-        card.classList.toggle('hidden', !forceShow);
-    } else {
-        card.classList.toggle('hidden');
+function openAnnouncementModal() {
+    const modal = document.getElementById('newAnnouncementModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const contentInput = document.getElementById('newAnnouncementContent');
+    if (contentInput) contentInput.focus();
+}
+
+function toggleAnnMenu(event, annId) {
+    if (event) event.stopPropagation();
+    const target = document.getElementById('annMenu-' + annId);
+    document.querySelectorAll('.ann-dropdown').forEach(function(menu) {
+        if (menu !== target) menu.classList.add('hidden');
+    });
+    if (target) target.classList.toggle('hidden');
+}
+
+function openEditAnnouncement(annId) {
+    const menu = document.getElementById('annMenu-' + annId);
+    if (menu) menu.classList.add('hidden');
+    toggleElement('edit-ann-' + annId);
+}
+
+function updateSelectedFileNames(input, targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    if (!input.files || input.files.length === 0) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
     }
-    if (!card.classList.contains('hidden')) {
-        const titleInput = document.getElementById('newAnnouncementTitle');
-        if (titleInput) titleInput.focus();
-    }
+    const names = Array.from(input.files).map(function(f) { return f.name; });
+    el.textContent = 'Attached: ' + names.join(', ');
+    el.classList.remove('hidden');
 }
 
 function toggleAudiencePicker(show) {
     const picker = document.getElementById('announcementAudiencePicker');
     if (!picker) return;
     picker.classList.toggle('hidden', !show);
+}
+
+function closeCreateMenu() {
+    const menu = document.getElementById('createDropdownMenu');
+    const btn = document.getElementById('createMenuBtn');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleCreateMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('createDropdownMenu');
+    const btn = document.getElementById('createMenuBtn');
+    if (!menu) return;
+    const isHidden = menu.classList.toggle('hidden');
+    if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+}
+
+function openClassworkFormModal(modalId) {
+    closeCreateMenu();
+    const modal = document.getElementById(modalId);
+    if (modal) modal.classList.remove('hidden');
+}
+
+function onSelectReusePost(cwId) {
+    document.querySelectorAll('.reuse-item-files').forEach(function(panel) {
+        panel.classList.add('hidden');
+        panel.querySelectorAll('input[name="reusedFileIds"]').forEach(function(cb) {
+            cb.disabled = true;
+        });
+    });
+    const selectedPanel = document.getElementById('reuse-files-' + cwId);
+    if (selectedPanel) {
+        selectedPanel.classList.remove('hidden');
+        selectedPanel.querySelectorAll('input[name="reusedFileIds"]').forEach(function(cb) {
+            cb.disabled = false;
+        });
+    }
+}
+
+function openTopicModal() {
+    closeCreateMenu();
+    const modal = document.getElementById('topicModal');
+    if (modal) modal.classList.remove('hidden');
 }
 
 function setAllAudienceCheckboxes(checked) {
@@ -295,4 +361,19 @@ window.addEventListener('click', function(event) {
             closeClassCodeMenu();
         }
     }
+    const createMenu = document.getElementById('createDropdownMenu');
+    const createBtn = document.getElementById('createMenuBtn');
+    if (createMenu && !createMenu.classList.contains('hidden')) {
+        if (!createMenu.contains(event.target) && event.target !== createBtn) {
+            closeCreateMenu();
+        }
+    }
+    document.querySelectorAll('.ann-dropdown').forEach(function(menu) {
+        if (!menu.classList.contains('hidden')) {
+            const wrap = menu.closest('.ann-menu-wrap');
+            if (!wrap || !wrap.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        }
+    });
 });

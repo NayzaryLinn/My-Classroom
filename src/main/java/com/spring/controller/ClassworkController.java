@@ -64,6 +64,11 @@ public class ClassworkController {
 		model.addAttribute("topics", topics);
 		model.addAttribute("classworkList", classworkList);
 		model.addAttribute("selectedTopicId", topicId);
+		if (isTeacher) {
+			List<ClassworkEntity> reusableClasswork = classworkService.getReusableClassworkForTeacher(courseId,
+					user.getId());
+			model.addAttribute("reusableClasswork", reusableClasswork);
+		}
 		return "course_classwork";
 	}
 
@@ -102,6 +107,23 @@ public class ClassworkController {
 		try {
 			classworkService.createClasswork(dto, files, user);
 			redirectAttributes.addFlashAttribute("successMessage", "Classwork created!");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork";
+	}
+
+	@PostMapping("/classwork/reuse")
+	public String reuseClasswork(@PathVariable("courseId") Integer courseId,
+			@RequestParam("sourceClassworkId") Integer sourceClassworkId,
+			@RequestParam(value = "targetTopicId", required = false) Integer targetTopicId,
+			@RequestParam(value = "reusedFileIds", required = false) List<Integer> reusedFileIds,
+			@RequestParam(value = "attachments", required = false) MultipartFile[] files, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			classworkService.reuseClasswork(courseId, sourceClassworkId, targetTopicId, reusedFileIds, files, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Classwork reused and posted!");
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
