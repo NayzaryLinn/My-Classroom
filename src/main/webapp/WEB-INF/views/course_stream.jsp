@@ -87,22 +87,55 @@
 				<!-- Left Sidebar -->
 				<div class="stream-sidebar">
 					<c:if test="${isTeacher}">
-						<div class="card mb-16">
+						<c:set var="codeEnabled"
+							value="${course.codeEnabled == null || course.codeEnabled}" />
+						<div class="card mb-16 class-code-card">
 							<div class="form-row-between">
 								<span class="muted small">Class Code</span>
-								<button type="button" class="btn btn-xs btn-ghost"
-									onclick="copyText('${course.courseCode}', this)">Copy</button>
+								<div class="class-menu-wrap">
+									<button type="button" class="kebab-btn" id="classCodeMenuBtn"
+										onclick="toggleClassCodeMenu(event)"
+										title="Class management options"
+										aria-label="Class management options" aria-expanded="false">&#8942;</button>
+									<div id="classCodeDropdown" class="class-dropdown hidden">
+										<button type="button" class="class-dropdown-item"
+											<c:if test="${!codeEnabled}">disabled</c:if>
+											onclick="copyInviteLink('${pageContext.request.contextPath}/courses/join?code=${course.courseCode}')">
+											Copy Class Invite Link</button>
+										<button type="button" class="class-dropdown-item"
+											<c:if test="${!codeEnabled}">disabled</c:if>
+											onclick="copyClassCode('${course.courseCode}')">Copy
+											Class Code</button>
+										<form
+											action="${pageContext.request.contextPath}/courses/${course.id}/regenerate-code"
+											method="post"
+											onsubmit="return confirm('Reset class code? The old code will stop working.');">
+											<button type="submit" class="class-dropdown-item">Reset
+												Class Code</button>
+										</form>
+										<form
+											action="${pageContext.request.contextPath}/courses/${course.id}/toggle-code"
+											method="post">
+											<button type="submit"
+												class="class-dropdown-item ${codeEnabled ? 'danger-item' : ''}">
+												${codeEnabled ? 'Turn Off Class Code' : 'Turn On Class Code'}
+											</button>
+										</form>
+									</div>
+								</div>
 							</div>
-							<div class="class-code-display">
-								<c:out value="${course.courseCode}" />
-							</div>
-							<form
-								action="${pageContext.request.contextPath}/courses/${course.id}/regenerate-code"
-								method="post" class="mt-12"
-								onsubmit="return confirm('Reset class code? The old code will stop working.');">
-								<button type="submit" class="btn btn-xs btn-outline btn-block">Reset
-									Class Code</button>
-							</form>
+							<c:choose>
+								<c:when test="${codeEnabled}">
+									<div class="class-code-display">
+										<c:out value="${course.courseCode}" />
+									</div>
+								</c:when>
+								<c:otherwise>
+									<div class="class-code-disabled muted small mt-8">Class
+										code is turned off</div>
+								</c:otherwise>
+							</c:choose>
+							<div id="classCodeFeedback" class="muted xsmall mt-4 hidden"></div>
 						</div>
 					</c:if>
 
@@ -135,21 +168,87 @@
 
 				<!-- Main Stream Feed -->
 				<div class="stream-main">
+					<div class="announcements-header mb-16">
+						<h3>Announcements</h3>
+						<c:if test="${!membership.isMuted}">
+							<button type="button" id="newAnnouncementBtn"
+								class="btn btn-primary" onclick="toggleAnnouncementForm()">+
+								New Announcement</button>
+						</c:if>
+					</div>
+
 					<c:choose>
 						<c:when test="${!membership.isMuted}">
-							<div class="card mb-20">
-								<h4 class="mb-16">Create Announcement</h4>
+							<div id="newAnnouncementCard" class="card mb-20 hidden">
+								<div class="form-row-between mb-16">
+									<h4>Create Announcement</h4>
+									<button type="button" class="btn btn-xs btn-ghost"
+										onclick="toggleAnnouncementForm(false)">Cancel</button>
+								</div>
 								<form
 									action="${pageContext.request.contextPath}/courses/${course.id}/announcements/create"
 									method="post" enctype="multipart/form-data" class="form-stack">
-									<input type="text" name="title"
+									<input type="text" id="newAnnouncementTitle" name="title"
 										placeholder="Announcement title (optional)">
 									<textarea name="content" rows="3" required
 										placeholder="Share an announcement, update, or question with your class..."></textarea>
+									<c:if test="${isTeacher}">
+										<div class="audience-box">
+											<label class="audience-label">Who can see this
+												announcement</label>
+											<div class="audience-options">
+												<label class="audience-radio"> <input type="radio"
+													name="visibility" value="all" checked
+													onchange="toggleAudiencePicker(false)"> Everyone in
+													class
+												</label> <label class="audience-radio"> <input type="radio"
+													name="visibility" value="selected"
+													onchange="toggleAudiencePicker(true)"> Select
+													specific people
+												</label>
+											</div>
+											<div id="announcementAudiencePicker"
+												class="audience-picker hidden">
+												<div class="audience-picker-actions">
+													<span class="muted xsmall">Checked people can see
+														this announcement; unchecked cannot.</span>
+													<div class="btn-group">
+														<button type="button" class="btn btn-xs btn-ghost"
+															onclick="setAllAudienceCheckboxes(true)">Select
+															All</button>
+														<button type="button" class="btn btn-xs btn-ghost"
+															onclick="setAllAudienceCheckboxes(false)">Clear
+															All</button>
+													</div>
+												</div>
+												<div class="audience-list">
+													<c:set var="hasOtherMembers" value="false" />
+													<c:forEach var="m" items="${courseMembers}">
+														<c:if test="${m.user.id != sessionScope.loggedInUser.id}">
+															<c:set var="hasOtherMembers" value="true" />
+															<label class="audience-member-row"> <input
+																type="checkbox" name="allowedUserIds"
+																value="${m.user.id}" checked> <span><c:out
+																		value="${m.user.fullName}" /></span> <span class="badge">${m.memberRole}</span>
+															</label>
+														</c:if>
+													</c:forEach>
+													<c:if test="${!hasOtherMembers}">
+														<p class="muted xsmall">No other members in this class
+															yet.</p>
+													</c:if>
+												</div>
+											</div>
+										</div>
+									</c:if>
 									<div class="form-row-between">
 										<input type="file" name="attachments" multiple>
-										<button type="submit" class="btn btn-primary">Publish
-											Announcement</button>
+										<div class="btn-group">
+											<button type="button" class="btn btn-ghost"
+												onclick="toggleAnnouncementForm(false)">Cancel</button>
+											<button type="submit" class="btn btn-primary">Publish
+												Announcement</button>
+										</div>
 									</div>
 								</form>
 							</div>
@@ -185,6 +284,9 @@
 											</c:choose>
 											<div>
 												<strong><c:out value="${ann.postedBy.fullName}" /></strong>
+												<c:if test="${isTeacher && ann.restricted}">
+													<span class="badge">Restricted (${ann.allowedUserIds.size()})</span>
+												</c:if>
 												<div class="muted xsmall">${ann.createdAt}</div>
 											</div>
 										</div>

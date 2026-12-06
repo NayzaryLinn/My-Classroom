@@ -19,4 +19,8 @@ public interface AnnouncementService {
 	AnnouncementEntity findById(Integer id);
 
 	List<AnnouncementEntity> getCourseAnnouncements(Integer courseId);
+
+	List<AnnouncementEntity> getVisibleCourseAnnouncements(Integer courseId, Integer userId);
+
+	boolean canUserViewAnnouncement(AnnouncementEntity announcement, Integer userId);
 }

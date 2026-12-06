@@ -70,6 +70,7 @@ public class CourseServiceImpl implements CourseService {
 			throws IOException {
 		CourseEntity course = entityMapper.toCourseEntity(dto);
 		course.setCourseCode(generateUniqueCourseCode());
+		course.setCodeEnabled(true);
 		course.setClassStatus(CourseEntity.ClassStatus.active);
 		course.setCreatedBy(creator);
 
@@ -122,6 +123,20 @@ public class CourseServiceImpl implements CourseService {
 		}
 		CourseEntity course = courseRepository.findById(courseId);
 		course.setCourseCode(generateUniqueCourseCode());
+		course.setCodeEnabled(true);
+		courseRepository.update(course);
+		return course;
+	}
+
+	@Override
+	public CourseEntity toggleCourseCodeEnabled(Integer courseId, UserEntity currentUser) {
+		CourseMemberEntity member = getActiveMembership(courseId, currentUser.getId());
+		if (member == null || member.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
+			throw new SecurityException("Only teachers can manage the course code.");
+		}
+		CourseEntity course = courseRepository.findById(courseId);
+		boolean currentlyEnabled = !Boolean.FALSE.equals(course.getCodeEnabled());
+		course.setCodeEnabled(!currentlyEnabled);
 		courseRepository.update(course);
 		return course;
 	}
@@ -151,9 +166,15 @@ public class CourseServiceImpl implements CourseService {
 
 	@Override
 	public CourseEntity joinCourseByCode(String courseCode, UserEntity student) {
+		if (courseCode == null || courseCode.isBlank()) {
+			throw new IllegalArgumentException("Please enter a class code.");
+		}
 		CourseEntity course = courseRepository.findByCourseCode(courseCode);
 		if (course == null || course.getClassStatus() != CourseEntity.ClassStatus.active) {
 			throw new IllegalArgumentException("Invalid or archived class code.");
+		}
+		if (Boolean.FALSE.equals(course.getCodeEnabled())) {
+			throw new IllegalArgumentException("Class code is turned off for this class.");
 		}
 		CourseMemberEntity existing = courseRepository.findMember(course.getId(), student.getId());
 		if (existing != null) {

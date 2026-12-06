@@ -53,6 +53,24 @@ public class DashboardController {
 		}
 	}
 
+	@GetMapping("/courses/join")
+	public String joinCourseByInviteLink(@RequestParam(value = "code", required = false) String code,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		if (code == null || code.isBlank()) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Invalid class invite link.");
+			return "redirect:/dashboard";
+		}
+		try {
+			CourseEntity joined = courseService.joinCourseByCode(code, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Joined " + joined.getCourseName() + "!");
+			return "redirect:/courses/" + joined.getId() + "/stream";
+		} catch (IllegalArgumentException e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+			return "redirect:/dashboard";
+		}
+	}
+
 	@PostMapping("/courses/join")
 	public String joinCourse(@RequestParam("courseCode") String courseCode, HttpSession session,
 			RedirectAttributes redirectAttributes) {

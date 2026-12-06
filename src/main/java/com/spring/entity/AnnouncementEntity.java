@@ -7,7 +7,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "announcements")
@@ -39,6 +41,14 @@ public class AnnouncementEntity {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
+	@Column(name = "is_restricted", nullable = false, columnDefinition = "TINYINT(1) NOT NULL DEFAULT 0")
+	private Boolean restricted = false;
+
+	@ElementCollection(fetch = FetchType.EAGER)
+	@CollectionTable(name = "announcement_allowed_users", joinColumns = @JoinColumn(name = "announcement_id"))
+	@Column(name = "user_id", nullable = false)
+	private Set<Integer> allowedUserIds = new HashSet<>();
+
 	@OneToMany(mappedBy = "announcement", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private List<AnnouncementFileEntity> files = new ArrayList<>();
 
@@ -49,6 +59,8 @@ public class AnnouncementEntity {
 			this.createdAt = now;
 		if (this.updatedAt == null)
 			this.updatedAt = now;
+		if (this.restricted == null)
+			this.restricted = false;
 	}
 
 	@PreUpdate

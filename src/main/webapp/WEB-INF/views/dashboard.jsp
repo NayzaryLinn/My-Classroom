@@ -167,7 +167,14 @@
 										</c:if>
 										<c:if test="${isCourseTeacher && c.classStatus == 'active'}">
 											<div class="code-pill">
-												Class Code: <strong><c:out value="${c.courseCode}" /></strong>
+												<c:choose>
+													<c:when test="${c.codeEnabled == null || c.codeEnabled}">
+														Class Code: <strong><c:out value="${c.courseCode}" /></strong>
+													</c:when>
+													<c:otherwise>
+														Class Code: <strong>Off</strong>
+													</c:otherwise>
+												</c:choose>
 											</div>
 										</c:if>
 									</div>

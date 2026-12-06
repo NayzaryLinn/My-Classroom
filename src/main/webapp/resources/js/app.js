@@ -72,6 +72,95 @@ function copyText(text, btn) {
     });
 }
 
+function writeClipboard(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onDone);
+        return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand('copy');
+        onDone();
+    } finally {
+        document.body.removeChild(ta);
+    }
+}
+
+function showClassCodeFeedback(msg) {
+    const el = document.getElementById('classCodeFeedback');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(function() {
+        el.classList.add('hidden');
+    }, 2000);
+}
+
+function closeClassCodeMenu() {
+    const menu = document.getElementById('classCodeDropdown');
+    const btn = document.getElementById('classCodeMenuBtn');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleClassCodeMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('classCodeDropdown');
+    const btn = document.getElementById('classCodeMenuBtn');
+    if (!menu) return;
+    const isHidden = menu.classList.toggle('hidden');
+    if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+}
+
+function copyInviteLink(relativePath) {
+    const url = window.location.origin + relativePath;
+    writeClipboard(url, function() {
+        closeClassCodeMenu();
+        showClassCodeFeedback('Invite link copied!');
+    });
+}
+
+function copyClassCode(code) {
+    writeClipboard(code, function() {
+        closeClassCodeMenu();
+        showClassCodeFeedback('Class code copied!');
+    });
+}
+
+function toggleAnnouncementForm(forceShow) {
+    const card = document.getElementById('newAnnouncementCard');
+    if (!card) return;
+    if (typeof forceShow === 'boolean') {
+        card.classList.toggle('hidden', !forceShow);
+    } else {
+        card.classList.toggle('hidden');
+    }
+    if (!card.classList.contains('hidden')) {
+        const titleInput = document.getElementById('newAnnouncementTitle');
+        if (titleInput) titleInput.focus();
+    }
+}
+
+function toggleAudiencePicker(show) {
+    const picker = document.getElementById('announcementAudiencePicker');
+    if (!picker) return;
+    picker.classList.toggle('hidden', !show);
+}
+
+function setAllAudienceCheckboxes(checked) {
+    const picker = document.getElementById('announcementAudiencePicker');
+    if (!picker) return;
+    const boxes = picker.querySelectorAll('input[name="allowedUserIds"]');
+    boxes.forEach(function(cb) {
+        cb.checked = checked;
+    });
+}
+
 function previewProfilePicture(input) {
     const fileError = document.getElementById('fileErrorMsg');
     if (fileError) {
@@ -197,6 +286,13 @@ window.addEventListener('click', function(event) {
     if (plusMenu && !plusMenu.classList.contains('hidden')) {
         if (!plusMenu.contains(event.target) && event.target !== plusBtn) {
             plusMenu.classList.add('hidden');
+        }
+    }
+    const classMenu = document.getElementById('classCodeDropdown');
+    const classBtn = document.getElementById('classCodeMenuBtn');
+    if (classMenu && !classMenu.classList.contains('hidden')) {
+        if (!classMenu.contains(event.target) && event.target !== classBtn) {
+            closeClassCodeMenu();
         }
     }
 });

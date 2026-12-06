@@ -10,7 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -36,6 +39,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 			throw new SecurityException("You have been muted by the teacher and cannot post.");
 		}
 
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 		AnnouncementEntity announcement = new AnnouncementEntity();
 		announcement.setCourse(course);
@@ -43,6 +47,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		announcement.setTitle(
 				dto.getTitle() != null && !dto.getTitle().isBlank() ? dto.getTitle().trim() : "Class Announcement");
 		announcement.setContent(dto.getContent().trim());
+		applyVisibility(announcement, dto, isTeacher);
 
 		if (files != null) {
 			for (MultipartFile file : files) {
@@ -63,6 +68,27 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		return announcement;
 	}
 
+	private void applyVisibility(AnnouncementEntity announcement, AnnouncementDTO dto, boolean isTeacher) {
+		if (!isTeacher || !"selected".equalsIgnoreCase(dto.getVisibility())) {
+			announcement.setRestricted(false);
+			announcement.getAllowedUserIds().clear();
+			return;
+		}
+		Set<Integer> activeMemberUserIds = courseRepository.findActiveMembersByCourse(announcement.getCourse().getId())
+				.stream().map(m -> m.getUser().getId()).collect(Collectors.toSet());
+		Set<Integer> allowed = new HashSet<>();
+		if (dto.getAllowedUserIds() != null) {
+			for (Integer uid : dto.getAllowedUserIds()) {
+				if (uid != null && activeMemberUserIds.contains(uid)) {
+					allowed.add(uid);
+				}
+			}
+		}
+		announcement.setRestricted(true);
+		announcement.getAllowedUserIds().clear();
+		announcement.getAllowedUserIds().addAll(allowed);
+	}
+
 	@Override
 	public AnnouncementEntity updateAnnouncement(Integer id, AnnouncementDTO dto, UserEntity currentUser) {
 		AnnouncementEntity announcement = announcementRepository.findById(id);
@@ -70,13 +96,19 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 			return null;
 		CourseMemberEntity membership = courseRepository.findMember(announcement.getCourse().getId(),
 				currentUser.getId());
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
+			throw new SecurityException("Not authorized to edit this announcement.");
+		}
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());
-		boolean isTeacher = membership != null && membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		if (!isAuthor && !isTeacher) {
 			throw new SecurityException("Not authorized to edit this announcement.");
 		}
 		announcement.setTitle(dto.getTitle().trim());
 		announcement.setContent(dto.getContent().trim());
+		if (isTeacher && dto.getVisibility() != null && !dto.getVisibility().isBlank()) {
+			applyVisibility(announcement, dto, true);
+		}
 		announcementRepository.update(announcement);
 		return announcement;
 	}
@@ -88,8 +120,11 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 			return;
 		CourseMemberEntity membership = courseRepository.findMember(announcement.getCourse().getId(),
 				currentUser.getId());
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
+			throw new SecurityException("Not authorized to delete this announcement.");
+		}
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());
-		boolean isTeacher = membership != null && membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		if (!isAuthor && !isTeacher) {
 			throw new SecurityException("Not authorized to delete this announcement.");
 		}
@@ -106,5 +141,39 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 	@Transactional(readOnly = true)
 	public List<AnnouncementEntity> getCourseAnnouncements(Integer courseId) {
 		return announcementRepository.findByCourseId(courseId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AnnouncementEntity> getVisibleCourseAnnouncements(Integer courseId, Integer userId) {
+		CourseMemberEntity membership = courseRepository.findMember(courseId, userId);
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
+			return List.of();
+		}
+		return announcementRepository.findByCourseId(courseId).stream()
+				.filter(ann -> canViewWithinMembership(ann, userId)).collect(Collectors.toList());
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean canUserViewAnnouncement(AnnouncementEntity announcement, Integer userId) {
+		if (announcement == null || userId == null || announcement.getCourse() == null) {
+			return false;
+		}
+		CourseMemberEntity membership = courseRepository.findMember(announcement.getCourse().getId(), userId);
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
+			return false;
+		}
+		return canViewWithinMembership(announcement, userId);
+	}
+
+	private boolean canViewWithinMembership(AnnouncementEntity announcement, Integer userId) {
+		if (!Boolean.TRUE.equals(announcement.getRestricted())) {
+			return true;
+		}
+		if (announcement.getPostedBy() != null && announcement.getPostedBy().getId().equals(userId)) {
+			return true;
+		}
+		return announcement.getAllowedUserIds() != null && announcement.getAllowedUserIds().contains(userId);
 	}
 }

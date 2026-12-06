@@ -20,6 +20,8 @@ public interface CourseService {
 
 	CourseEntity regenerateCourseCode(Integer courseId, UserEntity currentUser);
 
+	CourseEntity toggleCourseCodeEnabled(Integer courseId, UserEntity currentUser);
+
 	void toggleArchiveCourse(Integer courseId, UserEntity currentUser);
 
 	void deleteCourse(Integer courseId, UserEntity currentUser);

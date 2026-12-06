@@ -43,6 +43,9 @@ public class CourseEntity {
 	@Column(name = "class_status", nullable = false, columnDefinition = "ENUM('active','archived')")
 	private ClassStatus classStatus = ClassStatus.active;
 
+	@Column(name = "code_enabled", nullable = false, columnDefinition = "TINYINT(1) NOT NULL DEFAULT 1")
+	private Boolean codeEnabled = true;
+
 	@ManyToOne(fetch = FetchType.EAGER)
 	@JoinColumn(name = "created_by", nullable = false)
 	private UserEntity createdBy;
@@ -62,6 +65,8 @@ public class CourseEntity {
 			this.updatedAt = now;
 		if (this.classStatus == null)
 			this.classStatus = ClassStatus.active;
+		if (this.codeEnabled == null)
+			this.codeEnabled = true;
 	}
 
 	@PreUpdate

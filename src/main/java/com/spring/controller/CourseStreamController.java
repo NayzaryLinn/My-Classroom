@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
@@ -46,8 +47,14 @@ public class CourseStreamController {
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		CourseEntity course = courseService.findById(courseId);
-		List<AnnouncementEntity> announcements = announcementService.getCourseAnnouncements(courseId);
-		List<CommentEntity> allComments = commentService.getAllCourseComments(courseId);
+		List<AnnouncementEntity> announcements = announcementService.getVisibleCourseAnnouncements(courseId,
+				user.getId());
+		Set<Integer> visibleAnnouncementIds = announcements.stream().map(AnnouncementEntity::getId)
+				.collect(Collectors.toSet());
+		List<CommentEntity> allComments = commentService.getAllCourseComments(courseId).stream()
+				.filter(c -> c.getTargetType() != CommentEntity.TargetType.announcement
+						|| (c.getTargetId() != null && visibleAnnouncementIds.contains(c.getTargetId())))
+				.collect(Collectors.toList());
 		List<ClassworkEntity> upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
 				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
 				.collect(Collectors.toList());
@@ -55,6 +62,9 @@ public class CourseStreamController {
 		model.addAttribute("course", course);
 		model.addAttribute("membership", membership);
 		model.addAttribute("isTeacher", isTeacher);
+		if (isTeacher) {
+			model.addAttribute("courseMembers", courseService.getCourseMembers(courseId));
+		}
 		model.addAttribute("activeTab", "stream");
 		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
 		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
@@ -73,6 +83,21 @@ public class CourseStreamController {
 			CourseEntity updated = courseService.regenerateCourseCode(courseId, user);
 			redirectAttributes.addFlashAttribute("successMessage",
 					"New class code generated: " + updated.getCourseCode());
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/toggle-code")
+	public String toggleCourseCode(@PathVariable("courseId") Integer courseId, HttpSession session,
+			RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			CourseEntity updated = courseService.toggleCourseCodeEnabled(courseId, user);
+			redirectAttributes.addFlashAttribute("successMessage",
+					Boolean.FALSE.equals(updated.getCodeEnabled()) ? "Class code turned off."
+							: "Class code turned on: " + updated.getCourseCode());
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
@@ -132,7 +157,7 @@ public class CourseStreamController {
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
-		if (redirectUrl != null && !redirectUrl.isBlank()) {
+		if (redirectUrl != null && redirectUrl.startsWith("/courses/" + courseId)) {
 			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/stream";
@@ -150,7 +175,7 @@ public class CourseStreamController {
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
-		if (redirectUrl != null && !redirectUrl.isBlank()) {
+		if (redirectUrl != null && redirectUrl.startsWith("/courses/" + courseId)) {
 			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/stream";

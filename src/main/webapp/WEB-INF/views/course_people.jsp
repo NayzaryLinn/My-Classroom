@@ -108,8 +108,15 @@
 							<p class="muted">
 								No students enrolled yet.
 								<c:if test="${isTeacher}">
-                                Share class code <strong>${course.courseCode}</strong> or invite students above.
-                            </c:if>
+									<c:choose>
+										<c:when test="${course.codeEnabled == null || course.codeEnabled}">
+											Share class code <strong>${course.courseCode}</strong> or invite students above.
+										</c:when>
+										<c:otherwise>
+											Class code is turned off. Turn it on from Stream or invite students above.
+										</c:otherwise>
+									</c:choose>
+								</c:if>
 							</p>
 						</c:when>
 						<c:otherwise>
