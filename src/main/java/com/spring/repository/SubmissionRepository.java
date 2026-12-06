@@ -13,4 +13,6 @@ public interface SubmissionRepository {
 	List<SubmissionEntity> findByClassworkId(Integer classworkId);
 
 	List<SubmissionEntity> findByStudentIdAndCourseIds(Integer studentId, List<Integer> courseIds);
+
+	List<SubmissionEntity> findByCourseIdsWithFiles(List<Integer> courseIds);
 }

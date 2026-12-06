@@ -27,7 +27,212 @@
 				</div>
 			</c:if>
 
-			<div class="detail-layout">
+			<c:if test="${isTeacher}">
+				<div class="todo-tabs-bar mb-20">
+					<a
+						href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=instructions"
+						class="todo-tab ${viewMode != 'work' ? 'active' : ''}">Instructions</a>
+					<a
+						href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work"
+						class="todo-tab ${viewMode == 'work' ? 'active' : ''}">Student
+						work <span class="todo-tab-count">${submissions.size()}</span>
+					</a>
+				</div>
+			</c:if>
+
+			<c:choose>
+				<c:when test="${isTeacher && viewMode == 'work'}">
+					<!-- Teacher Student Work Review & Grading Panel -->
+					<div class="student-work-layout">
+						<!-- Left: Student Roster & Status -->
+						<div class="card student-roster-card">
+							<div class="section-header-line">
+								<h4>All students</h4>
+								<span class="muted small">${courseStudents.size()}</span>
+							</div>
+							<c:choose>
+								<c:when test="${empty courseStudents}">
+									<p class="muted small">No students enrolled in this class
+										yet.</p>
+								</c:when>
+								<c:otherwise>
+									<div class="roster-list">
+										<c:forEach var="st" items="${courseStudents}">
+											<c:set var="stSub" value="${submissionByStudentId[st.user.id]}" />
+											<div class="roster-row">
+												<div class="post-author">
+													<c:choose>
+														<c:when test="${not empty st.user.profileImage}">
+															<img
+																src="${pageContext.request.contextPath}${st.user.profileImage}"
+																alt="${st.user.fullName}" class="avatar-img sm">
+														</c:when>
+														<c:otherwise>
+															<span class="avatar-circle sm">${st.user.fullName.substring(0,1).toUpperCase()}</span>
+														</c:otherwise>
+													</c:choose>
+													<div>
+														<strong><c:out value="${st.user.fullName}" /></strong>
+														<div class="muted xsmall">
+															<c:choose>
+																<c:when test="${not empty stSub && stSub.status != 'draft'}">${stSub.status}</c:when>
+																<c:otherwise>Assigned</c:otherwise>
+															</c:choose>
+														</div>
+													</div>
+												</div>
+												<div class="roster-grade">
+													<c:choose>
+														<c:when test="${not empty stSub && not empty stSub.marks}">
+															<strong>${stSub.marks}</strong><c:if
+																test="${not empty cw.totalMarks}"> / ${cw.totalMarks}</c:if>
+														</c:when>
+														<c:otherwise>
+															<span class="muted">___</span><c:if
+																test="${not empty cw.totalMarks}">
+																<span class="muted xsmall"> / ${cw.totalMarks}</span>
+															</c:if>
+														</c:otherwise>
+													</c:choose>
+												</div>
+											</div>
+										</c:forEach>
+									</div>
+								</c:otherwise>
+							</c:choose>
+						</div>
+
+						<!-- Right: Submission Stats + Review & Grading Cards -->
+						<div>
+							<div class="card mb-20">
+								<div class="form-row-between">
+									<h3>
+										<c:out value="${cw.title}" />
+									</h3>
+									<c:if test="${not empty cw.totalMarks}">
+										<span class="badge">${cw.totalMarks} points</span>
+									</c:if>
+								</div>
+								<div class="work-stats-row mt-12">
+									<div class="work-stat-box">
+										<span class="work-stat-num">${toReviewCount}</span> <span
+											class="muted xsmall">Turned in</span>
+									</div>
+									<div class="work-stat-box">
+										<span class="work-stat-num">${assignedCount}</span> <span
+											class="muted xsmall">Assigned</span>
+									</div>
+									<div class="work-stat-box">
+										<span class="work-stat-num">${gradedCount}</span> <span
+											class="muted xsmall">Graded</span>
+									</div>
+								</div>
+								<form
+									action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}"
+									method="get" class="todo-filter-bar mt-16">
+									<input type="hidden" name="view" value="work"> <select
+										name="status" class="todo-course-select"
+										onchange="this.form.submit()">
+										<option value="all" ${statusFilter == 'all' ? 'selected' : ''}>All
+											submissions</option>
+										<option value="submitted"
+											${statusFilter == 'submitted' ? 'selected' : ''}>Turned
+											in (ungraded)</option>
+										<option value="graded"
+											${statusFilter == 'graded' ? 'selected' : ''}>Graded</option>
+										<option value="returned"
+											${statusFilter == 'returned' ? 'selected' : ''}>Returned</option>
+									</select>
+								</form>
+							</div>
+
+							<c:choose>
+								<c:when test="${empty submissions}">
+									<div class="empty-state">
+										<h4>No student submissions yet</h4>
+										<p class="muted small">When students submit their work, it
+											will appear here for review and grading.</p>
+									</div>
+								</c:when>
+								<c:otherwise>
+									<div class="submission-review-grid">
+										<c:forEach var="sub" items="${submissions}">
+											<c:set var="matchesStatus"
+												value="${statusFilter == 'all'
+                                                       || (statusFilter == 'submitted' && (sub.status == 'submitted' || sub.status == 'late'))
+                                                       || (statusFilter == sub.status.name())}" />
+											<c:if test="${matchesStatus}">
+												<div class="card">
+													<div class="form-row-between">
+														<div class="post-author">
+															<c:choose>
+																<c:when test="${not empty sub.student.profileImage}">
+																	<img
+																		src="${pageContext.request.contextPath}${sub.student.profileImage}"
+																		alt="${sub.student.fullName}" class="avatar-img sm">
+																</c:when>
+																<c:otherwise>
+																	<span class="avatar-circle sm">${sub.student.fullName.substring(0,1).toUpperCase()}</span>
+																</c:otherwise>
+															</c:choose>
+															<div>
+																<strong><c:out value="${sub.student.fullName}" /></strong>
+																<div class="muted xsmall">Submitted:
+																	${sub.submittedAt}</div>
+															</div>
+														</div>
+														<span
+															class="badge ${sub.status == 'late' ? 'badge-danger' : ''}">${sub.status}</span>
+													</div>
+
+													<c:if test="${not empty sub.comment}">
+														<p class="small mt-12 pre-wrap"><c:out value="${sub.comment}" /></p>
+													</c:if>
+
+													<c:if test="${not empty sub.files}">
+														<div class="attachment-list mt-12">
+															<c:forEach var="sf" items="${sub.files}">
+																<a href="${pageContext.request.contextPath}${sf.fileUrl}"
+																	target="_blank" class="attachment-chip"> &#128196;
+																	<c:out value="${sf.fileName}" />
+																</a>
+															</c:forEach>
+														</div>
+													</c:if>
+
+													<form
+														action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
+														method="post" class="form-stack mt-16">
+														<input type="hidden" name="redirectUrl"
+															value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}">
+														<div class="form-row-2">
+															<input type="number" step="0.01" min="0" name="marks"
+																value="${sub.marks}"
+																placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
+																required> <select name="status">
+																<option value="graded"
+																	${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
+																<option value="returned"
+																	${sub.status == 'returned' ? 'selected' : ''}>Returned</option>
+															</select>
+														</div>
+														<input type="text" name="feedback"
+															value="<c:out value='${sub.feedback}'/>"
+															placeholder="Feedback to student...">
+														<button type="submit" class="btn btn-sm btn-primary">Save
+															Grade</button>
+													</form>
+												</div>
+											</c:if>
+										</c:forEach>
+									</div>
+								</c:otherwise>
+							</c:choose>
+						</div>
+					</div>
+				</c:when>
+				<c:otherwise>
+					<div class="detail-layout">
 				<!-- Left: Classwork Instructions & Class Comments -->
 				<div class="detail-main">
 					<div class="card mb-20">
@@ -275,6 +480,8 @@
 					</c:choose>
 				</div>
 			</div>
+				</c:otherwise>
+			</c:choose>
 		</main>
 	</div>
 

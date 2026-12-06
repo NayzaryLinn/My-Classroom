@@ -19,4 +19,6 @@ public interface SubmissionService {
 	List<SubmissionEntity> getClassworkSubmissions(Integer classworkId);
 
 	List<SubmissionEntity> getStudentSubmissionsForCourses(Integer studentId, List<Integer> courseIds);
+
+	List<SubmissionEntity> getSubmissionsForCoursesWithFiles(List<Integer> courseIds);
 }

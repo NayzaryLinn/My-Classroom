@@ -30,6 +30,19 @@
 					class="sidebar-text">Teaching</span> <span class="sidebar-chevron">&#9662;</span>
 			</button>
 			<div id="teachingMenu" class="sidebar-submenu">
+				<c:set var="hasTeachingCourse" value="false" />
+				<c:forEach var="tcCheck" items="${activeCourses}">
+					<c:if test="${courseRoleMap[tcCheck.id] == 'teacher'}">
+						<c:set var="hasTeachingCourse" value="true" />
+					</c:if>
+				</c:forEach>
+				<c:if test="${hasTeachingCourse}">
+					<a href="${pageContext.request.contextPath}/to-review"
+						class="sidebar-sublink ${empty course && activeNav == 'toReview' ? 'active' : ''}">
+						<span class="sidebar-todo-icon" aria-hidden="true">&#128221;</span>
+						<span>To review</span>
+					</a>
+				</c:if>
 				<a
 					href="${pageContext.request.contextPath}/dashboard?filter=teaching"
 					class="sidebar-sublink ${empty course && filterMode == 'teaching' ? 'active' : ''}">

@@ -1,0 +1,181 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java"%>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:set var="hasSidebar" value="true" scope="request" />
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title><c:out value="${course.courseName}" /> - Grades</title>
+<link rel="stylesheet"
+	href="${pageContext.request.contextPath}/resources/css/style.css">
+</head>
+<body>
+	<jsp:include page="fragments/navbar.jsp" />
+
+	<div class="app-shell">
+		<jsp:include page="fragments/sidebar.jsp" />
+
+		<main class="dashboard-main">
+			<c:if test="${not empty successMessage}">
+				<div class="alert alert-success">
+					<c:out value="${successMessage}" />
+				</div>
+			</c:if>
+			<c:if test="${not empty errorMessage}">
+				<div class="alert alert-error">
+					<c:out value="${errorMessage}" />
+				</div>
+			</c:if>
+
+			<div class="toolbar">
+				<div>
+					<h2 class="page-heading">
+						Grades —
+						<c:out value="${course.courseName}" />
+					</h2>
+					<p class="muted small">Review student submissions and assign
+						marks for each assignment.</p>
+				</div>
+				<form
+					action="${pageContext.request.contextPath}/courses/${course.id}/grades"
+					method="get">
+					<select name="sort" class="todo-course-select"
+						onchange="this.form.submit()" aria-label="Sort students">
+						<option value="firstName"
+							${sortMode == 'firstName' ? 'selected' : ''}>Sort by
+							first name</option>
+						<option value="lastName"
+							${sortMode == 'lastName' ? 'selected' : ''}>Sort by
+							last name</option>
+					</select>
+				</form>
+			</div>
+
+			<c:choose>
+				<c:when test="${empty students}">
+					<div class="empty-state">
+						<h3>No students enrolled yet</h3>
+						<p class="muted">Students enrolled in this class will appear
+							here with their assignment grades.</p>
+					</div>
+				</c:when>
+				<c:when test="${empty gradableItems}">
+					<div class="empty-state">
+						<h3>No assignments or questions yet</h3>
+						<p class="muted">Create an assignment or question in Classwork
+							to start grading student work.</p>
+					</div>
+				</c:when>
+				<c:otherwise>
+					<div class="card grades-table-wrap">
+						<table class="grades-table">
+							<thead>
+								<tr>
+									<th class="grades-student-col">Student</th>
+									<c:forEach var="cw" items="${gradableItems}">
+										<th class="grades-cw-col">
+											<div class="muted xsmall">
+												<c:choose>
+													<c:when test="${not empty cw.dueDate}">${cw.dueDate}</c:when>
+													<c:otherwise>No due date</c:otherwise>
+												</c:choose>
+											</div> <a
+											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work"
+											class="grades-cw-title"> <c:out value="${cw.title}" />
+										</a>
+											<div class="muted xsmall">
+												<c:choose>
+													<c:when test="${not empty cw.totalMarks}">out of ${cw.totalMarks}</c:when>
+													<c:otherwise>Ungraded</c:otherwise>
+												</c:choose>
+											</div>
+										</th>
+									</c:forEach>
+								</tr>
+							</thead>
+							<tbody>
+								<!-- Class Average Row -->
+								<tr class="grades-avg-row">
+									<td class="grades-student-cell">
+										<div class="post-author">
+											<span class="avatar-circle sm" aria-hidden="true">&#128101;</span>
+											<strong>Class average</strong>
+										</div>
+									</td>
+									<c:forEach var="cw" items="${gradableItems}">
+										<td class="grades-cell"><strong>${classAverages[cw.id]}</strong>
+											<c:if
+												test="${classAverages[cw.id] != '—' && not empty cw.totalMarks}">
+												<span class="muted xsmall">/ ${cw.totalMarks}</span>
+											</c:if></td>
+									</c:forEach>
+								</tr>
+
+								<!-- Per-Student Rows -->
+								<c:forEach var="st" items="${students}">
+									<tr>
+										<td class="grades-student-cell">
+											<div class="post-author">
+												<c:choose>
+													<c:when test="${not empty st.user.profileImage}">
+														<img
+															src="${pageContext.request.contextPath}${st.user.profileImage}"
+															alt="${st.user.fullName}" class="avatar-img sm">
+													</c:when>
+													<c:otherwise>
+														<span class="avatar-circle sm">${st.user.fullName.substring(0,1).toUpperCase()}</span>
+													</c:otherwise>
+												</c:choose>
+												<div>
+													<strong><c:out value="${st.user.fullName}" /></strong>
+													<div class="muted xsmall">
+														<c:out value="${st.user.email}" />
+													</div>
+												</div>
+											</div>
+										</td>
+										<c:forEach var="cw" items="${gradableItems}">
+											<c:set var="cellSub" value="${submissionGrid[st.user.id][cw.id]}" />
+											<td class="grades-cell"><c:choose>
+													<c:when
+														test="${not empty cellSub && cellSub.status != 'draft'}">
+														<form
+															action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${cellSub.id}"
+															method="post" class="grades-inline-form">
+															<input type="hidden" name="redirectUrl"
+																value="/courses/${course.id}/grades?sort=${sortMode}">
+															<input type="hidden" name="status" value="graded">
+															<input type="number" step="0.01" min="0" name="marks"
+																value="${cellSub.marks}" class="grades-mark-input"
+																placeholder="—" required>
+															<c:if test="${not empty cw.totalMarks}">
+																<span class="muted xsmall">/ ${cw.totalMarks}</span>
+															</c:if>
+															<button type="submit" class="btn btn-xs btn-outline">Save</button>
+														</form>
+														<div class="grades-cell-meta">
+															<span
+																class="badge ${cellSub.status == 'late' ? 'badge-danger' : ''}">${cellSub.status}</span>
+															<a
+																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work"
+																class="xsmall">Review</a>
+														</div>
+													</c:when>
+													<c:otherwise>
+														<span class="muted xsmall">Not submitted</span>
+													</c:otherwise>
+												</c:choose></td>
+										</c:forEach>
+									</tr>
+								</c:forEach>
+							</tbody>
+						</table>
+					</div>
+				</c:otherwise>
+			</c:choose>
+		</main>
+	</div>
+
+	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+</body>
+</html>

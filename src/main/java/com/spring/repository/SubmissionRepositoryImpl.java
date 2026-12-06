@@ -54,4 +54,14 @@ public class SubmissionRepositoryImpl implements SubmissionRepository {
 				SubmissionEntity.class).setParameter("studentId", studentId)
 				.setParameterList("courseIds", courseIds).getResultList();
 	}
+
+	@Override
+	public List<SubmissionEntity> findByCourseIdsWithFiles(List<Integer> courseIds) {
+		if (courseIds == null || courseIds.isEmpty()) {
+			return Collections.emptyList();
+		}
+		return currentSession().createQuery(
+				"SELECT DISTINCT s FROM SubmissionEntity s LEFT JOIN FETCH s.files WHERE s.classwork.course.id IN :courseIds ORDER BY s.submittedAt DESC",
+				SubmissionEntity.class).setParameterList("courseIds", courseIds).getResultList();
+	}
 }

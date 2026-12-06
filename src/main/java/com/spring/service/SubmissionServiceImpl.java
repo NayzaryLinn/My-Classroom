@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -84,8 +85,12 @@ public class SubmissionServiceImpl implements SubmissionService {
 		}
 		CourseMemberEntity m = courseRepository.findMember(submission.getClasswork().getCourse().getId(),
 				teacher.getId());
-		if (m == null || m.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
+		if (m == null || m.getStatus() != CourseMemberEntity.MemberStatus.active
+				|| m.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only teachers can grade submissions.");
+		}
+		if (dto.getMarks() == null || dto.getMarks().compareTo(BigDecimal.ZERO) < 0) {
+			throw new IllegalArgumentException("Marks must be 0 or greater.");
 		}
 
 		submission.setMarks(dto.getMarks());
@@ -115,5 +120,11 @@ public class SubmissionServiceImpl implements SubmissionService {
 	@Transactional(readOnly = true)
 	public List<SubmissionEntity> getStudentSubmissionsForCourses(Integer studentId, List<Integer> courseIds) {
 		return submissionRepository.findByStudentIdAndCourseIds(studentId, courseIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<SubmissionEntity> getSubmissionsForCoursesWithFiles(List<Integer> courseIds) {
+		return submissionRepository.findByCourseIdsWithFiles(courseIds);
 	}
 }

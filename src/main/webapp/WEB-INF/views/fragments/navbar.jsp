@@ -33,6 +33,11 @@
 			<a
 				href="${pageContext.request.contextPath}/courses/${course.id}/people"
 				class="tab-link ${activeTab == 'people' ? 'active' : ''}">People</a>
+			<c:if test="${isTeacher}">
+				<a
+					href="${pageContext.request.contextPath}/courses/${course.id}/grades"
+					class="tab-link ${activeTab == 'grades' ? 'active' : ''}">Grades</a>
+			</c:if>
 		</div>
 	</c:if>
 
