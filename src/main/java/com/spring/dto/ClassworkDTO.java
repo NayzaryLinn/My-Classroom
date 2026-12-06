@@ -16,6 +16,7 @@ public class ClassworkDTO {
 	private String title;
 	private String description;
 	private String dueDate;
+	private Boolean allowLateSubmission = true;
 	private BigDecimal totalMarks;
 	private String status;
 	private List<Integer> reusedFileIds;

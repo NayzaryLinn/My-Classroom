@@ -1,6 +1,7 @@
 package com.spring.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -14,4 +15,6 @@ public class SubmissionDTO {
 	private BigDecimal marks;
 	private String feedback;
 	private String status;
+	private String submitAction;
+	private List<Integer> removeFileIds;
 }

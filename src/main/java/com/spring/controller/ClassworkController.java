@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,7 +136,9 @@ public class ClassworkController {
 	@GetMapping("/classwork/{id}")
 	public String viewClassworkDetail(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
 			@RequestParam(value = "view", defaultValue = "instructions") String view,
-			@RequestParam(value = "status", defaultValue = "all") String statusFilter, HttpSession session,
+			@RequestParam(value = "status", defaultValue = "all") String statusFilter,
+			@RequestParam(value = "from", required = false) String from,
+			@RequestParam(value = "topicId", required = false) Integer topicId, HttpSession session,
 			Model model, RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		CourseMemberEntity membership = courseService.getActiveMembership(courseId, user.getId());
@@ -166,17 +169,50 @@ public class ClassworkController {
 		model.addAttribute("comments",
 				commentService.getCommentsForTarget(courseId, CommentEntity.TargetType.classwork, id));
 
+		LocalDateTime now = LocalDateTime.now();
+		boolean isPastDue = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
+		boolean isLocked = isPastDue && !cw.isLateSubmissionAllowed();
+		model.addAttribute("isPastDue", isPastDue);
+		model.addAttribute("isLocked", isLocked);
+
+		String backUrl;
+		if ("grades".equalsIgnoreCase(from) && isTeacher) {
+			backUrl = "/courses/" + courseId + "/grades";
+		} else if ("todo".equalsIgnoreCase(from)) {
+			backUrl = "/todo";
+		} else if ("stream".equalsIgnoreCase(from)) {
+			backUrl = "/courses/" + courseId + "/stream";
+		} else if ("calendar".equalsIgnoreCase(from)) {
+			backUrl = "/calendar";
+		} else if (topicId != null) {
+			backUrl = "/courses/" + courseId + "/classwork?topicId=" + topicId;
+		} else {
+			backUrl = "/courses/" + courseId + "/classwork";
+		}
+		model.addAttribute("backUrl", backUrl);
+		model.addAttribute("fromSource", from);
+
 		if (isTeacher) {
-			List<SubmissionEntity> submissions = submissionService.getClassworkSubmissions(id);
+			List<SubmissionEntity> allClassworkSubs = submissionService.getClassworkSubmissions(id);
+			List<SubmissionEntity> submissions = allClassworkSubs.stream()
+					.filter(sub -> sub.getStatus() != SubmissionEntity.SubmissionStatus.draft)
+					.collect(Collectors.toList());
 			List<CourseMemberEntity> courseStudents = courseService.getCourseMembers(courseId).stream()
 					.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.student)
 					.collect(Collectors.toList());
 			Map<Integer, SubmissionEntity> submissionByStudentId = new HashMap<>();
-			int toReviewCount = 0;
-			int gradedCount = 0;
-			for (SubmissionEntity sub : submissions) {
+			for (SubmissionEntity sub : allClassworkSubs) {
 				if (sub.getStudent() != null) {
 					submissionByStudentId.put(sub.getStudent().getId(), sub);
+				}
+			}
+			int toReviewCount = 0;
+			int gradedCount = 0;
+			int lateCount = 0;
+			for (SubmissionEntity sub : submissions) {
+				if (sub.getStatus() == SubmissionEntity.SubmissionStatus.late
+						|| Boolean.TRUE.equals(sub.getIsLate())) {
+					lateCount++;
 				}
 				if (sub.getStatus() == SubmissionEntity.SubmissionStatus.submitted
 						|| sub.getStatus() == SubmissionEntity.SubmissionStatus.late) {
@@ -190,10 +226,15 @@ public class ClassworkController {
 			model.addAttribute("submissions", submissions);
 			model.addAttribute("courseStudents", courseStudents);
 			model.addAttribute("submissionByStudentId", submissionByStudentId);
+			model.addAttribute("submissionHistoryMap", submissionService.getSubmissionHistoryMapForClasswork(id));
 			model.addAttribute("toReviewCount", toReviewCount);
 			model.addAttribute("gradedCount", gradedCount);
 			model.addAttribute("assignedCount", assignedCount);
-			model.addAttribute("viewMode", "work".equalsIgnoreCase(view) ? "work" : "instructions");
+			model.addAttribute("lateCount", lateCount);
+			String resolvedView = (cw.getType() != ClassworkEntity.ClassworkType.material && "work".equalsIgnoreCase(view))
+					? "work"
+					: "instructions";
+			model.addAttribute("viewMode", resolvedView);
 			model.addAttribute("statusFilter", statusFilter);
 		} else {
 			model.addAttribute("mySubmission", submissionService.getStudentSubmission(id, user.getId()));
@@ -238,8 +279,30 @@ public class ClassworkController {
 			RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		try {
-			submissionService.submitWork(id, dto, files, user);
-			redirectAttributes.addFlashAttribute("successMessage", "Work submitted successfully!");
+			SubmissionEntity saved = submissionService.submitWork(id, dto, files, user);
+			if ("edit".equalsIgnoreCase(dto.getSubmitAction())) {
+				redirectAttributes.addFlashAttribute("successMessage",
+						"Edits saved and recorded in submission history.");
+			} else if (saved.getStatus() == SubmissionEntity.SubmissionStatus.late) {
+				redirectAttributes.addFlashAttribute("successMessage",
+						"Assignment submitted (marked as Late).");
+			} else {
+				redirectAttributes.addFlashAttribute("successMessage", "Work submitted successfully!");
+			}
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/classwork/" + id;
+	}
+
+	@PostMapping("/classwork/{id}/unsubmit")
+	public String unsubmitStudentWork(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			submissionService.unsubmitWork(id, user);
+			redirectAttributes.addFlashAttribute("successMessage",
+					"Assignment unsubmitted. You can now edit and resubmit your work.");
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}

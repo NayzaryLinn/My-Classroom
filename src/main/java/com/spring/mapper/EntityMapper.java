@@ -63,6 +63,7 @@ public class EntityMapper {
 		dto.setTitle(entity.getTitle());
 		dto.setDescription(entity.getDescription());
 		dto.setDueDate(entity.getDueDate() != null ? entity.getDueDate().format(ISO_LOCAL_DATE_TIME) : "");
+		dto.setAllowLateSubmission(entity.isLateSubmissionAllowed());
 		dto.setTotalMarks(entity.getTotalMarks());
 		dto.setStatus(entity.getStatus().name());
 		return dto;

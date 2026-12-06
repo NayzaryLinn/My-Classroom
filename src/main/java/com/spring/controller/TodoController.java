@@ -94,7 +94,8 @@ public class TodoController {
 				category = "assigned";
 			}
 
-			TodoItem item = new TodoItem(cw, sub, category);
+			boolean locked = cw.getDueDate() != null && now.isAfter(cw.getDueDate()) && !cw.isLateSubmissionAllowed();
+			TodoItem item = new TodoItem(cw, sub, category, locked);
 			if (assignmentId != null && cw.getId().equals(assignmentId)) {
 				selectedTodo = item;
 			}
@@ -159,11 +160,13 @@ public class TodoController {
 		private final ClassworkEntity classwork;
 		private final SubmissionEntity submission;
 		private final String category;
+		private final boolean locked;
 
-		public TodoItem(ClassworkEntity classwork, SubmissionEntity submission, String category) {
+		public TodoItem(ClassworkEntity classwork, SubmissionEntity submission, String category, boolean locked) {
 			this.classwork = classwork;
 			this.submission = submission;
 			this.category = category;
+			this.locked = locked;
 		}
 
 		public ClassworkEntity getClasswork() {
@@ -176,6 +179,10 @@ public class TodoController {
 
 		public String getCategory() {
 			return category;
+		}
+
+		public boolean isLocked() {
+			return locked;
 		}
 	}
 }

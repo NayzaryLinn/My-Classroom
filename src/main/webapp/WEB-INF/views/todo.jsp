@@ -71,13 +71,23 @@
 							<div class="todo-detail-badges">
 								<span class="badge"><c:out
 										value="${selectedTodo.classwork.course.courseName}" /></span> <span
-									class="badge ${selectedTodo.category == 'missing' ? 'badge-danger' : ''}">
+									class="badge ${selectedTodo.category == 'missing' || selectedTodo.submission.status == 'late' || selectedTodo.submission.isLate ? 'badge-danger' : ''}">
 									<c:choose>
 										<c:when test="${selectedTodo.category == 'done'}">Done • ${selectedTodo.submission.status}</c:when>
 										<c:when test="${selectedTodo.category == 'missing'}">Missing</c:when>
 										<c:otherwise>Assigned</c:otherwise>
 									</c:choose>
 								</span>
+								<c:if
+									test="${selectedTodo.category == 'done' && selectedTodo.submission.status != 'late' && selectedTodo.submission.isLate}">
+									<span class="badge badge-danger">Late</span>
+								</c:if>
+								<c:if test="${selectedTodo.submission != null && selectedTodo.submission.status == 'draft' && not empty selectedTodo.submission.firstSubmittedAt}">
+									<span class="badge">Unsubmitted</span>
+								</c:if>
+								<c:if test="${selectedTodo.locked}">
+									<span class="badge badge-danger">Closed — Late submissions not allowed</span>
+								</c:if>
 							</div>
 							<a
 								href="${pageContext.request.contextPath}/courses/${selectedTodo.classwork.course.id}/stream"
@@ -136,8 +146,14 @@
 
 						<div class="modal-actions mt-16">
 							<a
-								href="${pageContext.request.contextPath}/courses/${selectedTodo.classwork.course.id}/classwork/${selectedTodo.classwork.id}"
-								class="btn btn-primary btn-sm"> ${selectedTodo.category == 'done' ? 'View Submission' : 'Open & Submit Assignment'}
+								href="${pageContext.request.contextPath}/courses/${selectedTodo.classwork.course.id}/classwork/${selectedTodo.classwork.id}?from=todo"
+								class="btn btn-primary btn-sm">
+								<c:choose>
+									<c:when test="${selectedTodo.category == 'done'}">View Submission</c:when>
+									<c:when test="${selectedTodo.locked}">View Assignment (Closed)</c:when>
+									<c:when test="${selectedTodo.submission != null && selectedTodo.submission.status == 'draft' && not empty selectedTodo.submission.firstSubmittedAt}">Open &amp; Resubmit Assignment</c:when>
+									<c:otherwise>Open &amp; Submit Assignment</c:otherwise>
+								</c:choose>
 							</a>
 						</div>
 					</div>
@@ -387,9 +403,9 @@
 														<c:out value="${item.classwork.course.courseName}" />
 														• Submitted <span class="js-dt">${item.submission.submittedAt}</span>
 													</div>
-												</div> <span class="badge"> <c:choose>
+												</div> <span class="badge ${item.submission.status == 'late' || item.submission.isLate ? 'badge-danger' : ''}"> <c:choose>
 														<c:when test="${not empty item.submission.marks}">${item.submission.marks}<c:if
-																test="${not empty item.classwork.totalMarks}">/${item.classwork.totalMarks}</c:if>
+																test="${not empty item.classwork.totalMarks}">/${item.classwork.totalMarks}</c:if><c:if test="${item.submission.isLate}"> (Late)</c:if>
 														</c:when>
 														<c:otherwise>${item.submission.status}</c:otherwise>
 													</c:choose>

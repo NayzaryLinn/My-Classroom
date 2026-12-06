@@ -60,7 +60,9 @@ public class ClassworkRepositoryImpl implements ClassworkRepository {
 
 	@Override
 	public ClassworkEntity findById(Integer id) {
-		return currentSession().get(ClassworkEntity.class, id);
+		return currentSession().createQuery(
+				"SELECT DISTINCT c FROM ClassworkEntity c LEFT JOIN FETCH c.files WHERE c.id = :id",
+				ClassworkEntity.class).setParameter("id", id).uniqueResult();
 	}
 
 	@Override

@@ -183,16 +183,22 @@
 																<span class="badge badge-danger">${cw.status}</span>
 															</c:if>
 															<a
-																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}"
+																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
 																class="cw-title-link"> <c:out value="${cw.title}" />
 															</a>
 														</div>
-														<div class="muted small">
-															<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
-															<c:choose>
-																<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span></c:when>
-																<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
-															</c:choose>
+														<div class="muted small badge-inline-group">
+															<span>
+																<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
+																<c:choose>
+																	<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span><c:if test="${cw.type == 'assignment' && !cw.lateSubmissionAllowed}"> • <span class="badge badge-danger">No late submissions</span></c:if></c:when>
+																	<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
+																</c:choose>
+															</span>
+															<c:if test="${isTeacher && cw.type == 'assignment'}">
+																<a href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work<c:if test='${not empty selectedTopicId}'>&topicId=${selectedTopicId}</c:if>"
+																	class="btn btn-xs btn-outline">Review Work</a>
+															</c:if>
 														</div>
 													</div>
 													<c:if test="${not empty cw.description}">
@@ -236,16 +242,22 @@
 															<span class="badge badge-danger">${cw.status}</span>
 														</c:if>
 														<a
-															href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}"
+															href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
 															class="cw-title-link"> <c:out value="${cw.title}" />
 														</a>
 													</div>
-													<div class="muted small">
-														<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
-														<c:choose>
-															<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span></c:when>
-															<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
-														</c:choose>
+													<div class="muted small badge-inline-group">
+														<span>
+															<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
+															<c:choose>
+																<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span><c:if test="${cw.type == 'assignment' && !cw.lateSubmissionAllowed}"> • <span class="badge badge-danger">No late submissions</span></c:if></c:when>
+																<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
+															</c:choose>
+														</span>
+														<c:if test="${isTeacher && cw.type == 'assignment'}">
+															<a href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work<c:if test='${not empty selectedTopicId}'>&topicId=${selectedTopicId}</c:if>"
+																class="btn btn-xs btn-outline">Review Work</a>
+														</c:if>
 													</div>
 												</div>
 												<c:if test="${not empty cw.description}">
@@ -335,9 +347,17 @@
 								step="0.01" name="totalMarks" placeholder="100">
 						</div>
 					</div>
-					<div class="form-group">
-						<label>Due Date &amp; Time (optional)</label> <input
-							type="datetime-local" name="dueDate">
+					<div class="form-row-2">
+						<div class="form-group">
+							<label>Due Date &amp; Time (optional)</label> <input
+								type="datetime-local" name="dueDate">
+						</div>
+						<div class="form-group">
+							<label>Late Submissions</label> <select name="allowLateSubmission">
+								<option value="true" selected>Allow late submissions</option>
+								<option value="false">Do not allow late submissions</option>
+							</select>
+						</div>
 					</div>
 					<div class="form-group">
 						<label>Upload Files</label> <input type="file" name="attachments"
@@ -483,9 +503,17 @@
 								name="totalMarks" placeholder="Ungraded">
 						</div>
 					</div>
-					<div class="form-group">
-						<label>Due Date &amp; Time (optional)</label> <input
-							type="datetime-local" name="dueDate">
+					<div class="form-row-2">
+						<div class="form-group">
+							<label>Due Date &amp; Time (optional)</label> <input
+								type="datetime-local" name="dueDate">
+						</div>
+						<div class="form-group">
+							<label>Late Submissions</label> <select name="allowLateSubmission">
+								<option value="true" selected>Allow late submissions</option>
+								<option value="false">Do not allow late submissions</option>
+							</select>
+						</div>
 					</div>
 					<div class="form-group">
 						<label>Attachments (optional)</label> <input type="file"

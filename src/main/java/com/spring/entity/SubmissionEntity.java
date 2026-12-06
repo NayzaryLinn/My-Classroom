@@ -39,6 +39,21 @@ public class SubmissionEntity {
 	@Column(name = "submitted_at")
 	private LocalDateTime submittedAt;
 
+	@Column(name = "first_submitted_at")
+	private LocalDateTime firstSubmittedAt;
+
+	@Column(name = "last_edited_at")
+	private LocalDateTime lastEditedAt;
+
+	@Column(name = "is_late")
+	private Boolean isLate = false;
+
+	@Column(name = "first_submitted_late")
+	private Boolean firstSubmittedLate = false;
+
+	@Column(name = "submission_count")
+	private Integer submissionCount = 0;
+
 	@Column(name = "marks", precision = 5, scale = 2)
 	private BigDecimal marks;
 
@@ -65,6 +80,10 @@ public class SubmissionEntity {
 	@OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private List<SubmissionFileEntity> files = new ArrayList<>();
 
+	@OneToMany(mappedBy = "submission", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+	@OrderBy("actionAt DESC, id DESC")
+	private List<SubmissionHistoryEntity> history = new ArrayList<>();
+
 	@PrePersist
 	protected void onCreate() {
 		LocalDateTime now = LocalDateTime.now();
@@ -74,6 +93,12 @@ public class SubmissionEntity {
 			this.updatedAt = now;
 		if (this.status == null)
 			this.status = SubmissionStatus.draft;
+		if (this.isLate == null)
+			this.isLate = false;
+		if (this.firstSubmittedLate == null)
+			this.firstSubmittedLate = false;
+		if (this.submissionCount == null)
+			this.submissionCount = 0;
 	}
 
 	@PreUpdate

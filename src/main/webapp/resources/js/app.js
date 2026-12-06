@@ -219,6 +219,160 @@ function updateSelectedFileNames(input, targetId) {
     el.classList.remove('hidden');
 }
 
+const submissionStagedFiles = [];
+let pendingReplaceStagedIndex = null;
+let pendingReplaceSavedFileId = null;
+
+function formatFileSize(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function syncSubmissionFileInput() {
+    const hiddenInput = document.getElementById('studentSubmissionFiles');
+    if (!hiddenInput || typeof DataTransfer === 'undefined') return;
+    const dt = new DataTransfer();
+    submissionStagedFiles.forEach(function(file) {
+        dt.items.add(file);
+    });
+    hiddenInput.files = dt.files;
+}
+
+function renderSelectedSubmissionFiles() {
+    const listEl = document.getElementById('selectedFilesList');
+    const countEl = document.getElementById('selectedFilesCount');
+    if (!listEl || !countEl) return;
+
+    listEl.innerHTML = '';
+    if (submissionStagedFiles.length === 0) {
+        listEl.classList.add('hidden');
+        countEl.textContent = 'Select one or more files';
+        return;
+    }
+
+    countEl.textContent = submissionStagedFiles.length + (submissionStagedFiles.length === 1 ? ' file ready to upload' : ' files ready to upload');
+    listEl.classList.remove('hidden');
+
+    submissionStagedFiles.forEach(function(file, idx) {
+        const row = document.createElement('div');
+        row.className = 'selected-file-row';
+
+        const info = document.createElement('div');
+        info.className = 'selected-file-info';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'selected-file-name xsmall';
+        nameSpan.textContent = file.name;
+        const sizeSpan = document.createElement('span');
+        sizeSpan.className = 'muted xsmall';
+        sizeSpan.textContent = ' (' + formatFileSize(file.size) + ')';
+        info.appendChild(nameSpan);
+        info.appendChild(sizeSpan);
+
+        const actions = document.createElement('div');
+        actions.className = 'selected-file-actions';
+
+        const replaceBtn = document.createElement('button');
+        replaceBtn.type = 'button';
+        replaceBtn.className = 'btn btn-xs btn-ghost';
+        replaceBtn.textContent = 'Replace';
+        replaceBtn.onclick = function() {
+            replaceStagedSubmissionFile(idx);
+        };
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-xs btn-ghost selected-file-remove';
+        removeBtn.title = 'Remove file';
+        removeBtn.setAttribute('aria-label', 'Remove ' + file.name);
+        removeBtn.textContent = '\u00d7';
+        removeBtn.onclick = function() {
+            removeStagedSubmissionFile(idx);
+        };
+
+        actions.appendChild(replaceBtn);
+        actions.appendChild(removeBtn);
+        row.appendChild(info);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+    });
+}
+
+function openSubmissionFilePicker() {
+    const picker = document.getElementById('studentSubmissionFilePicker');
+    if (picker) picker.click();
+}
+
+function handleSubmissionFilesAdded(picker) {
+    if (!picker || !picker.files || picker.files.length === 0) return;
+    Array.from(picker.files).forEach(function(file) {
+        const exists = submissionStagedFiles.some(function(existing) {
+            return existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified;
+        });
+        if (!exists) {
+            submissionStagedFiles.push(file);
+        }
+    });
+    syncSubmissionFileInput();
+    renderSelectedSubmissionFiles();
+    picker.value = '';
+}
+
+function removeStagedSubmissionFile(idx) {
+    if (idx < 0 || idx >= submissionStagedFiles.length) return;
+    submissionStagedFiles.splice(idx, 1);
+    syncSubmissionFileInput();
+    renderSelectedSubmissionFiles();
+}
+
+function replaceStagedSubmissionFile(idx) {
+    pendingReplaceStagedIndex = idx;
+    pendingReplaceSavedFileId = null;
+    const replacePicker = document.getElementById('studentSubmissionReplacePicker');
+    if (replacePicker) replacePicker.click();
+}
+
+function replaceSavedSubmissionFile(savedFileId) {
+    pendingReplaceSavedFileId = savedFileId;
+    pendingReplaceStagedIndex = null;
+    const replacePicker = document.getElementById('studentSubmissionReplacePicker');
+    if (replacePicker) replacePicker.click();
+}
+
+function handleSubmissionFileReplaced(picker) {
+    if (!picker || !picker.files || picker.files.length === 0) {
+        pendingReplaceStagedIndex = null;
+        pendingReplaceSavedFileId = null;
+        return;
+    }
+    const newFile = picker.files[0];
+    if (pendingReplaceStagedIndex !== null && pendingReplaceStagedIndex >= 0 && pendingReplaceStagedIndex < submissionStagedFiles.length) {
+        submissionStagedFiles[pendingReplaceStagedIndex] = newFile;
+        syncSubmissionFileInput();
+        renderSelectedSubmissionFiles();
+    } else if (pendingReplaceSavedFileId !== null) {
+        const cb = document.getElementById('remove-saved-cb-' + pendingReplaceSavedFileId);
+        if (cb) {
+            cb.checked = true;
+            onToggleSavedFileRemove(pendingReplaceSavedFileId, true);
+        }
+        submissionStagedFiles.push(newFile);
+        syncSubmissionFileInput();
+        renderSelectedSubmissionFiles();
+    }
+    pendingReplaceStagedIndex = null;
+    pendingReplaceSavedFileId = null;
+    picker.value = '';
+}
+
+function onToggleSavedFileRemove(savedFileId, checked) {
+    const nameEl = document.getElementById('saved-file-name-' + savedFileId);
+    if (nameEl) {
+        nameEl.classList.toggle('saved-file-marked-remove', Boolean(checked));
+    }
+}
+
 function toggleAudiencePicker(show) {
     const picker = document.getElementById('announcementAudiencePicker');
     if (!picker) return;
@@ -337,20 +491,31 @@ function previewBannerImage(input, previewId) {
     reader.readAsDataURL(input.files[0]);
 }
 
+function onEditClassworkTypeChange(typeVal) {
+    const group = document.getElementById('editLatePolicyGroup');
+    if (group) {
+        group.classList.toggle('hidden', typeVal === 'material');
+    }
+}
+
 function formatIsoTimestamps() {
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    document.querySelectorAll('.js-dt').forEach(function(el) {
+    document.querySelectorAll('.js-dt, .js-dt-sec').forEach(function(el) {
         const raw = el.textContent ? el.textContent.trim() : '';
-        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(raw);
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(raw);
         if (!m) return;
         const monthName = months[parseInt(m[2], 10) - 1];
         if (!monthName) return;
         const day = parseInt(m[3], 10);
         let hour = parseInt(m[4], 10);
         const minute = m[5];
+        const sec = m[6];
         const ampm = hour >= 12 ? 'PM' : 'AM';
         hour = hour % 12 || 12;
-        el.textContent = monthName + ' ' + day + ', ' + m[1] + ' · ' + hour + ':' + minute + ' ' + ampm;
+        const timeStr = el.classList.contains('js-dt-sec') && sec
+            ? (hour + ':' + minute + ':' + sec + ' ' + ampm)
+            : (hour + ':' + minute + ' ' + ampm);
+        el.textContent = monthName + ' ' + day + ', ' + m[1] + ' · ' + timeStr;
         el.setAttribute('title', raw);
     });
 }

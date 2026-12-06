@@ -13,7 +13,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -44,20 +51,51 @@ public class SubmissionServiceImpl implements SubmissionService {
 			throw new SecurityException("Only enrolled students can submit assignments.");
 		}
 
+		LocalDateTime now = LocalDateTime.now();
+		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
+		if (isLate && !cw.isLateSubmissionAllowed()) {
+			throw new IllegalStateException(
+					"Late submissions are not allowed for this assignment because the due date has passed.");
+		}
+
 		SubmissionEntity submission = submissionRepository.findByClassworkAndStudent(classworkId, student.getId());
-		if (submission == null) {
+		boolean isNew = (submission == null);
+		if (isNew) {
 			submission = new SubmissionEntity();
 			submission.setClasswork(cw);
 			submission.setStudent(student);
+			submission.setStatus(SubmissionEntity.SubmissionStatus.draft);
+			submission.setIsLate(false);
+			submission.setFirstSubmittedLate(false);
+			submission.setSubmissionCount(0);
+		} else if (submission.getFirstSubmittedAt() == null && submission.getSubmittedAt() != null
+				&& submission.getStatus() != SubmissionEntity.SubmissionStatus.draft) {
+			submission.setFirstSubmittedAt(submission.getSubmittedAt());
+			submission.setFirstSubmittedLate(
+					Boolean.TRUE.equals(submission.getIsLate()) || submission.getStatus() == SubmissionEntity.SubmissionStatus.late);
+			if (submission.getSubmissionCount() == null || submission.getSubmissionCount() == 0) {
+				submission.setSubmissionCount(1);
+			}
 		}
 
-		LocalDateTime now = LocalDateTime.now();
-		submission.setComment(dto.getComment());
-		submission.setSubmittedAt(now);
-		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
-		submission.setStatus(
-				isLate ? SubmissionEntity.SubmissionStatus.late : SubmissionEntity.SubmissionStatus.submitted);
+		String prevComment = submission.getComment() == null ? "" : submission.getComment().trim();
+		String nextComment = (dto != null && dto.getComment() != null) ? dto.getComment().trim() : "";
+		boolean commentChanged = isNew ? !nextComment.isEmpty() : !prevComment.equals(nextComment);
 
+		List<String> removedFileNames = new ArrayList<>();
+		if (dto != null && dto.getRemoveFileIds() != null && !dto.getRemoveFileIds().isEmpty()) {
+			Set<Integer> removeIds = new HashSet<>(dto.getRemoveFileIds());
+			Iterator<SubmissionFileEntity> it = submission.getFiles().iterator();
+			while (it.hasNext()) {
+				SubmissionFileEntity existingFile = it.next();
+				if (existingFile.getId() != null && removeIds.contains(existingFile.getId())) {
+					removedFileNames.add(existingFile.getFileName());
+					it.remove();
+				}
+			}
+		}
+
+		List<String> addedFileNames = new ArrayList<>();
 		if (files != null) {
 			for (MultipartFile file : files) {
 				FileStorageHelper.StoredFile stored = fileStorageHelper.storeFile(file, "submissions");
@@ -69,9 +107,130 @@ public class SubmissionServiceImpl implements SubmissionService {
 					sf.setFileType(stored.fileType);
 					sf.setFileSize(stored.fileSize);
 					submission.getFiles().add(sf);
+					addedFileNames.add(stored.fileName);
 				}
 			}
 		}
+
+		submission.setComment(dto != null ? dto.getComment() : null);
+
+		String currentFileSummary = submission.getFiles().stream()
+				.map(SubmissionFileEntity::getFileName)
+				.collect(Collectors.joining(", "));
+		String editDetails = buildEditDetails(commentChanged, addedFileNames, removedFileNames);
+
+		boolean isEditOnly = dto != null && "edit".equalsIgnoreCase(dto.getSubmitAction());
+		if (isEditOnly) {
+			submission.setLastEditedAt(now);
+			recordHistory(submission, SubmissionHistoryEntity.ActionType.edited, now, isLate,
+					submission.getComment(), currentFileSummary,
+					editDetails.isEmpty() ? "Edited assignment work" : editDetails);
+		} else {
+			boolean isResubmission = submission.getFirstSubmittedAt() != null
+					|| (submission.getSubmissionCount() != null && submission.getSubmissionCount() > 0);
+
+			if (isResubmission && (commentChanged || !addedFileNames.isEmpty() || !removedFileNames.isEmpty())) {
+				submission.setLastEditedAt(now);
+				recordHistory(submission, SubmissionHistoryEntity.ActionType.edited, now, isLate,
+						submission.getComment(), currentFileSummary, editDetails);
+			}
+
+			if (!isResubmission) {
+				submission.setFirstSubmittedAt(now);
+				submission.setFirstSubmittedLate(isLate);
+				submission.setSubmissionCount(1);
+			} else {
+				int prevCount = submission.getSubmissionCount() != null ? submission.getSubmissionCount() : 1;
+				submission.setSubmissionCount(prevCount + 1);
+			}
+
+			submission.setSubmittedAt(now);
+			submission.setIsLate(isLate);
+			submission.setStatus(
+					isLate ? SubmissionEntity.SubmissionStatus.late : SubmissionEntity.SubmissionStatus.submitted);
+
+			SubmissionHistoryEntity.ActionType actionType = isResubmission
+					? SubmissionHistoryEntity.ActionType.resubmitted
+					: SubmissionHistoryEntity.ActionType.submitted;
+			String submitDetails = (isResubmission ? "Resubmitted assignment" : "Original submission")
+					+ (isLate ? " (Late)" : " (On time)");
+			recordHistory(submission, actionType, now, isLate, submission.getComment(), currentFileSummary,
+					submitDetails);
+		}
+
+		submissionRepository.saveOrUpdate(submission);
+		return submission;
+	}
+
+	private String buildEditDetails(boolean commentChanged, List<String> addedFiles, List<String> removedFiles) {
+		List<String> parts = new ArrayList<>();
+		if (commentChanged) {
+			parts.add("Updated note/answer");
+		}
+		if (!addedFiles.isEmpty()) {
+			parts.add("Added file(s): " + String.join(", ", addedFiles));
+		}
+		if (!removedFiles.isEmpty()) {
+			parts.add("Removed file(s): " + String.join(", ", removedFiles));
+		}
+		return String.join("; ", parts);
+	}
+
+	private void recordHistory(SubmissionEntity submission, SubmissionHistoryEntity.ActionType actionType,
+			LocalDateTime actionAt, boolean isLate, String commentSnapshot, String fileNames, String details) {
+		SubmissionHistoryEntity entry = new SubmissionHistoryEntity();
+		entry.setSubmission(submission);
+		entry.setActionType(actionType);
+		entry.setActionAt(actionAt);
+		entry.setIsLate(isLate);
+		entry.setCommentSnapshot(commentSnapshot);
+		entry.setFileNames(fileNames);
+		entry.setDetails(details);
+		submission.getHistory().add(entry);
+	}
+
+	@Override
+	public SubmissionEntity unsubmitWork(Integer classworkId, UserEntity student) {
+		ClassworkEntity cw = classworkRepository.findById(classworkId);
+		if (cw == null || cw.getStatus() != ClassworkEntity.ClassworkStatus.published) {
+			throw new IllegalArgumentException("Assignment is not available.");
+		}
+		CourseMemberEntity membership = courseRepository.findMember(cw.getCourse().getId(), student.getId());
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active
+				|| membership.getMemberRole() != CourseMemberEntity.MemberRole.student) {
+			throw new SecurityException("Only enrolled students can unsubmit assignments.");
+		}
+
+		SubmissionEntity submission = submissionRepository.findByClassworkAndStudent(classworkId, student.getId());
+		if (submission == null || submission.getStatus() == SubmissionEntity.SubmissionStatus.draft) {
+			throw new IllegalStateException("This assignment is not currently submitted.");
+		}
+
+		LocalDateTime now = LocalDateTime.now();
+		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
+		if (isLate && !cw.isLateSubmissionAllowed()) {
+			throw new IllegalStateException(
+					"Cannot unsubmit because the due date has passed and late submissions are not allowed.");
+		}
+
+		if (submission.getFirstSubmittedAt() == null && submission.getSubmittedAt() != null) {
+			submission.setFirstSubmittedAt(submission.getSubmittedAt());
+			submission.setFirstSubmittedLate(
+					Boolean.TRUE.equals(submission.getIsLate())
+							|| submission.getStatus() == SubmissionEntity.SubmissionStatus.late);
+			if (submission.getSubmissionCount() == null || submission.getSubmissionCount() == 0) {
+				submission.setSubmissionCount(1);
+			}
+		}
+
+		submission.setStatus(SubmissionEntity.SubmissionStatus.draft);
+		submission.setLastEditedAt(now);
+
+		String currentFileSummary = submission.getFiles().stream()
+				.map(SubmissionFileEntity::getFileName)
+				.collect(Collectors.joining(", "));
+		recordHistory(submission, SubmissionHistoryEntity.ActionType.edited, now, isLate,
+				submission.getComment(), currentFileSummary, "Unsubmitted assignment to edit");
 
 		submissionRepository.saveOrUpdate(submission);
 		return submission;
@@ -126,5 +285,24 @@ public class SubmissionServiceImpl implements SubmissionService {
 	@Transactional(readOnly = true)
 	public List<SubmissionEntity> getSubmissionsForCoursesWithFiles(List<Integer> courseIds) {
 		return submissionRepository.findByCourseIdsWithFiles(courseIds);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Integer, List<SubmissionHistoryEntity>> getSubmissionHistoryMapForClasswork(Integer classworkId) {
+		List<SubmissionHistoryEntity> all = submissionRepository.findHistoryByClassworkId(classworkId);
+		Map<Integer, List<SubmissionHistoryEntity>> map = new HashMap<>();
+		for (SubmissionHistoryEntity h : all) {
+			if (h.getSubmission() != null) {
+				map.computeIfAbsent(h.getSubmission().getId(), k -> new ArrayList<>()).add(h);
+			}
+		}
+		return map;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<SubmissionHistoryEntity> getSubmissionHistory(Integer submissionId) {
+		return submissionRepository.findHistoryBySubmissionId(submissionId);
 	}
 }

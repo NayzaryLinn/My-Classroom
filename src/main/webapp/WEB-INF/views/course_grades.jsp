@@ -81,7 +81,7 @@
 													<c:otherwise>No due date</c:otherwise>
 												</c:choose>
 											</div> <a
-											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work"
+											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades"
 											class="grades-cw-title"> <c:out value="${cw.title}" />
 										</a>
 											<div class="muted xsmall">
@@ -162,11 +162,16 @@
 															<button type="submit" class="btn btn-xs btn-outline">Save</button>
 														</form>
 														<div class="grades-cell-meta">
-															<span
-																class="badge ${cellSub.status == 'late' ? 'badge-danger' : ''}">${cellSub.status}</span>
+															<div class="badge-inline-group">
+																<span
+																	class="badge ${cellSub.status == 'late' ? 'badge-danger' : ''}">${cellSub.status}</span>
+																<c:if test="${cellSub.status != 'late' && cellSub.isLate}">
+																	<span class="badge badge-danger">Late</span>
+																</c:if>
+															</div>
 															<a
-																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work"
-																class="xsmall">Review</a>
+																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades#sub-${cellSub.id}"
+																class="xsmall">Review &amp; History</a>
 														</div>
 													</c:when>
 													<c:otherwise>

@@ -152,7 +152,7 @@
 										<li><c:choose>
 												<c:when test="${isTeacher}">
 													<a
-														href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}">
+														href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?from=stream">
 														<c:out value="${cw.title}" />
 													</a>
 												</c:when>

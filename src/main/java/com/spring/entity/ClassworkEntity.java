@@ -49,6 +49,9 @@ public class ClassworkEntity {
 	@Column(name = "due_date")
 	private LocalDateTime dueDate;
 
+	@Column(name = "allow_late_submission")
+	private Boolean allowLateSubmission = true;
+
 	@Column(name = "total_marks", precision = 8, scale = 2)
 	private BigDecimal totalMarks;
 
@@ -69,6 +72,11 @@ public class ClassworkEntity {
 	@OneToMany(mappedBy = "classwork", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private List<ClassworkFileEntity> files = new ArrayList<>();
 
+	@Transient
+	public boolean isLateSubmissionAllowed() {
+		return allowLateSubmission == null || Boolean.TRUE.equals(allowLateSubmission);
+	}
+
 	@PrePersist
 	protected void onCreate() {
 		LocalDateTime now = LocalDateTime.now();
@@ -78,6 +86,8 @@ public class ClassworkEntity {
 			this.updatedAt = now;
 		if (this.status == null)
 			this.status = ClassworkStatus.published;
+		if (this.allowLateSubmission == null)
+			this.allowLateSubmission = true;
 	}
 
 	@PreUpdate

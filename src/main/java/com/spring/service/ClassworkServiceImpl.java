@@ -82,6 +82,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 		cw.setTitle(dto.getTitle().trim());
 		cw.setDescription(dto.getDescription());
 		cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
+		cw.setAllowLateSubmission(dto.getAllowLateSubmission() != null ? dto.getAllowLateSubmission() : Boolean.TRUE);
 		cw.setTotalMarks(dto.getTotalMarks());
 		cw.setStatus(dto.getStatus() != null && !dto.getStatus().isBlank()
 				? ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus())
@@ -116,6 +117,9 @@ public class ClassworkServiceImpl implements ClassworkService {
 		cw.setTitle(dto.getTitle().trim());
 		cw.setDescription(dto.getDescription());
 		cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
+		if (dto.getAllowLateSubmission() != null) {
+			cw.setAllowLateSubmission(dto.getAllowLateSubmission());
+		}
 		cw.setTotalMarks(dto.getTotalMarks());
 		if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
 			cw.setStatus(ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus()));
@@ -238,6 +242,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 		copy.setDescription(source.getDescription());
 		copy.setTotalMarks(source.getTotalMarks());
 		copy.setDueDate(source.getDueDate());
+		copy.setAllowLateSubmission(source.isLateSubmissionAllowed());
 		copy.setStatus(ClassworkEntity.ClassworkStatus.published);
 
 		if (targetTopicId != null && targetTopicId > 0) {

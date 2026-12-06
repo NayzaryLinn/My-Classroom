@@ -68,7 +68,7 @@
 								<div class="calendar-events">
 									<c:forEach var="cw" items="${day.items}">
 										<a
-											href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}"
+											href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}?from=calendar"
 											class="calendar-event-pill event-${cw.type}"
 											title="${cw.course.courseName}: ${cw.title}"> <c:out
 												value="${cw.title}" />
@@ -99,7 +99,7 @@
 												class="muted xsmall"><c:out
 													value="${cw.course.courseName}" /></span>
 										</div> <a
-										href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}"
+										href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}?from=calendar"
 										class="fw-bold" style="display: block; margin-top: 4px;">
 											<c:out value="${cw.title}" />
 									</a>

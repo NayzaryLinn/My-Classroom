@@ -1,6 +1,7 @@
 package com.spring.repository;
 
 import com.spring.entity.SubmissionEntity;
+import com.spring.entity.SubmissionHistoryEntity;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +33,8 @@ public class SubmissionRepositoryImpl implements SubmissionRepository {
 	@Override
 	public SubmissionEntity findByClassworkAndStudent(Integer classworkId, Integer studentId) {
 		return currentSession()
-				.createQuery("FROM SubmissionEntity s WHERE s.classwork.id = :cwId AND s.student.id = :studentId",
+				.createQuery(
+						"SELECT DISTINCT s FROM SubmissionEntity s LEFT JOIN FETCH s.files WHERE s.classwork.id = :cwId AND s.student.id = :studentId",
 						SubmissionEntity.class)
 				.setParameter("cwId", classworkId).setParameter("studentId", studentId).uniqueResult();
 	}
@@ -63,5 +65,25 @@ public class SubmissionRepositoryImpl implements SubmissionRepository {
 		return currentSession().createQuery(
 				"SELECT DISTINCT s FROM SubmissionEntity s LEFT JOIN FETCH s.files WHERE s.classwork.course.id IN :courseIds ORDER BY s.submittedAt DESC",
 				SubmissionEntity.class).setParameterList("courseIds", courseIds).getResultList();
+	}
+
+	@Override
+	public List<SubmissionHistoryEntity> findHistoryByClassworkId(Integer classworkId) {
+		if (classworkId == null) {
+			return Collections.emptyList();
+		}
+		return currentSession().createQuery(
+				"SELECT h FROM SubmissionHistoryEntity h JOIN FETCH h.submission s WHERE s.classwork.id = :cwId ORDER BY h.actionAt DESC, h.id DESC",
+				SubmissionHistoryEntity.class).setParameter("cwId", classworkId).getResultList();
+	}
+
+	@Override
+	public List<SubmissionHistoryEntity> findHistoryBySubmissionId(Integer submissionId) {
+		if (submissionId == null) {
+			return Collections.emptyList();
+		}
+		return currentSession().createQuery(
+				"SELECT h FROM SubmissionHistoryEntity h WHERE h.submission.id = :subId ORDER BY h.actionAt DESC, h.id DESC",
+				SubmissionHistoryEntity.class).setParameter("subId", submissionId).getResultList();
 	}
 }
