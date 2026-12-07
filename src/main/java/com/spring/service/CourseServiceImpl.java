@@ -71,9 +71,11 @@ public class CourseServiceImpl implements CourseService {
 	}
 
 	private void validateCourseFields(CourseDTO dto) {
-		if (dto == null || dto.getCourseName() == null || dto.getCourseName().trim().length() < 2
-				|| dto.getCourseName().trim().length() > 150) {
-			throw new IllegalArgumentException("Class name must be between 2 and 150 characters.");
+		if (dto == null || dto.getCourseName() == null || dto.getCourseName().isBlank()) {
+			throw new IllegalArgumentException("Class Name is required");
+		}
+		if (dto.getCourseName().trim().length() > 150) {
+			throw new IllegalArgumentException("Class Name must be 150 characters or fewer.");
 		}
 		if (dto.getSection() != null && dto.getSection().trim().length() > 100) {
 			throw new IllegalArgumentException("Section must be 100 characters or fewer.");

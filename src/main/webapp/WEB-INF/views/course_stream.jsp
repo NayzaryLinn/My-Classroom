@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <c:set var="hasSidebar" value="true" scope="request" />
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_9">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -51,7 +52,7 @@
 			<!-- Course Hero Banner -->
 			<div class="stream-banner"
 				<c:if test="${not empty course.classImage}">
-                 style="background-image: linear-gradient(rgba(78, 58, 54, 0.56), rgba(78, 58, 54, 0.74)), url('${pageContext.request.contextPath}${course.classImage}'); background-size: cover; background-position: center;"
+                 style="background-image: linear-gradient(rgba(15, 23, 42, 0.56), rgba(15, 23, 42, 0.76)), url('${pageContext.request.contextPath}${course.classImage}'); background-size: cover; background-position: center;"
              </c:if>>
 				<div>
 					<h1>
@@ -247,9 +248,15 @@
 														<div>
 															<div class="post-author-name-row">
 																<strong><c:out value="${ann.postedBy.fullName}" /></strong>
-																<c:if test="${isTeacher && ann.restricted}">
-																	<span class="badge">Restricted
-																		(${ann.allowedUserIds.size()})</span>
+																<c:if test="${isTeacher}">
+																	<c:choose>
+																		<c:when test="${ann.restricted}">
+																			<span class="badge">Restricted (${fn:length(ann.allowedUserIds)})</span>
+																		</c:when>
+																		<c:otherwise>
+																			<span class="badge">Everyone</span>
+																		</c:otherwise>
+																	</c:choose>
 																</c:if>
 															</div>
 															<div class="muted xsmall">
@@ -314,10 +321,22 @@
 												<form id="edit-ann-${ann.id}"
 													action="${pageContext.request.contextPath}/courses/${course.id}/announcements/${ann.id}/edit"
 													method="post" class="form-stack hidden mt-12">
-													<input type="text" name="title"
-														value="<c:out value='${ann.title}'/>" required>
-													<textarea name="content" rows="3" required><c:out
-															value="${ann.content}" /></textarea>
+													<c:if test="${isTeacher}">
+														<c:set var="audiencePickerId" value="editAnnAudiencePicker-${ann.id}" scope="request" />
+														<c:set var="audienceRestricted" value="${ann.restricted}" scope="request" />
+														<c:set var="audienceAllowedUserIds" value="${ann.allowedUserIds}" scope="request" />
+														<jsp:include page="fragments/announcement_audience_box.jsp" />
+													</c:if>
+													<div class="form-group">
+														<label for="editAnnTitle-${ann.id}">Title</label>
+														<input type="text" id="editAnnTitle-${ann.id}" name="title"
+															value="<c:out value='${ann.title}'/>" required>
+													</div>
+													<div class="form-group">
+														<label for="editAnnContent-${ann.id}">Content *</label>
+														<textarea id="editAnnContent-${ann.id}" name="content" rows="3" required><c:out
+																value="${ann.content}" /></textarea>
+													</div>
 													<div class="btn-group">
 														<button type="submit" class="btn btn-sm btn-primary">Save</button>
 														<button type="button" class="btn btn-sm btn-ghost"
@@ -528,7 +547,7 @@
 												</c:if>
 											</div>
 
-											<c:if test="${cwCommentCount > 0}">
+											<c:if test="${cwCommentCount > 0 || cw.type == 'question'}">
 												<div class="announcement-comments-area stream-cw-comments-area">
 													<button type="button" class="comment-count-toggle"
 														onclick="toggleElement('cw-comments-box-${cw.id}')">
@@ -540,6 +559,7 @@
 														</svg>
 														<span>
 															<c:choose>
+																<c:when test="${cwCommentCount == 0}">Add class comment</c:when>
 																<c:when test="${cwCommentCount == 1}">1 class comment</c:when>
 																<c:otherwise>${cwCommentCount} class comments</c:otherwise>
 															</c:choose>
@@ -651,51 +671,10 @@
 					action="${pageContext.request.contextPath}/courses/${course.id}/announcements/create"
 					method="post" enctype="multipart/form-data" class="form-stack">
 					<c:if test="${isTeacher}">
-						<div class="audience-box">
-							<label class="audience-label">Who can see this
-								announcement</label>
-							<div class="audience-options">
-								<label class="audience-radio"> <input type="radio"
-									name="visibility" value="all" checked
-									onchange="toggleAudiencePicker(false)"> Everyone in
-									class
-								</label> <label class="audience-radio"> <input type="radio"
-									name="visibility" value="selected"
-									onchange="toggleAudiencePicker(true)"> Select specific
-									people
-								</label>
-							</div>
-							<div id="announcementAudiencePicker"
-								class="audience-picker hidden">
-								<div class="audience-picker-actions">
-									<span class="muted xsmall">Checked people can see this
-										announcement; unchecked cannot.</span>
-									<div class="btn-group">
-										<button type="button" class="btn btn-xs btn-ghost"
-											onclick="setAllAudienceCheckboxes(true)">Select All</button>
-										<button type="button" class="btn btn-xs btn-ghost"
-											onclick="setAllAudienceCheckboxes(false)">Clear All</button>
-									</div>
-								</div>
-								<div class="audience-list">
-									<c:set var="hasOtherMembers" value="false" />
-									<c:forEach var="m" items="${courseMembers}">
-										<c:if test="${m.user.id != sessionScope.loggedInUser.id}">
-											<c:set var="hasOtherMembers" value="true" />
-											<label class="audience-member-row"> <input
-												type="checkbox" name="allowedUserIds" value="${m.user.id}"
-												checked> <span><c:out
-														value="${m.user.fullName}" /></span> <span class="badge">${m.memberRole}</span>
-											</label>
-										</c:if>
-									</c:forEach>
-									<c:if test="${!hasOtherMembers}">
-										<p class="muted xsmall">No other members in this class
-											yet.</p>
-									</c:if>
-								</div>
-							</div>
-						</div>
+						<c:set var="audiencePickerId" value="announcementAudiencePicker" scope="request" />
+						<c:set var="audienceRestricted" value="${false}" scope="request" />
+						<c:set var="audienceAllowedUserIds" value="${null}" scope="request" />
+						<jsp:include page="fragments/announcement_audience_box.jsp" />
 					</c:if>
 
 					<div class="announce-compose-box">
@@ -789,31 +768,10 @@
 							Settings</button>
 					</div>
 				</form>
-
-				<hr class="divider">
-				<div class="form-stack">
-					<form
-						action="${pageContext.request.contextPath}/courses/${course.id}/archive"
-						method="post">
-						<button type="submit" class="btn btn-outline btn-block">
-							${course.classStatus == 'active' ? 'Archive Class' : 'Restore Class to Active'}
-						</button>
-					</form>
-
-					<c:if test="${membership.isOwner}">
-						<form
-							action="${pageContext.request.contextPath}/courses/${course.id}/delete"
-							method="post"
-							onsubmit="return confirm('Delete this class and all data permanently?');">
-							<button type="submit" class="btn btn-danger btn-block">Delete
-								Class Permanently</button>
-						</form>
-					</c:if>
-				</div>
 			</div>
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_9"></script>
 </body>
 </html>

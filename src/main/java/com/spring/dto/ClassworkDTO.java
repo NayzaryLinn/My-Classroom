@@ -25,4 +25,5 @@ public class ClassworkDTO {
 	private String status;
 	private List<Integer> reusedFileIds;
 	private List<Integer> reusedLessonIds;
+	private List<Integer> removeFileIds;
 }

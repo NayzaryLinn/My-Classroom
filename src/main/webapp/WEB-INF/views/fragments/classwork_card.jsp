@@ -1,9 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 
 <c:set var="cwStats" value="${cwStatsMap[cwItem.id]}" />
+<c:set var="cwCardComments" value="${cwCommentsMap[cwItem.id]}" />
 
-<div id="cw-card-${cwItem.id}" class="card cw-type-card cw-accordion-open mb-16">
+<div id="cw-card-${cwItem.id}" class="card cw-type-card mb-16">
 	<!-- Clickable Card Header Bar -->
 	<div class="cw-type-header" onclick="toggleClassworkCard(${cwItem.id}, event)">
 		<div class="cw-type-header-left">
@@ -64,6 +66,7 @@
 					</c:otherwise>
 				</c:choose>
 			</span>
+			<span class="cw-chevron cw-card-chevron" aria-hidden="true">&#9662;</span>
 			<div class="ann-menu-wrap">
 				<button type="button" class="kebab-btn ann-kebab-btn stream-kebab-btn"
 					onclick="toggleStreamMenu(event, 'cwCardMenu-${cwItem.id}')"
@@ -92,7 +95,8 @@
 	</div>
 
 	<!-- Expandable Body + Footer tailored per Classwork Type -->
-	<div id="cw-body-${cwItem.id}" class="cw-type-drawer">
+	<div id="cw-body-${cwItem.id}" class="cw-type-drawer cw-collapse-panel is-collapsed">
+		<div class="cw-collapse-inner">
 		<c:choose>
 			<c:when test="${cwItem.type == 'material'}">
 				<!-- Material Body -->
@@ -100,16 +104,8 @@
 					<c:if test="${not empty cwItem.description}">
 						<p class="cw-type-desc"><c:out value="${cwItem.description}" /></p>
 					</c:if>
-					<c:if test="${not empty cwItem.files}">
-						<div class="attachment-list ${not empty cwItem.description ? 'mt-12' : ''}">
-							<c:forEach var="f" items="${cwItem.files}">
-								<a href="${pageContext.request.contextPath}${f.fileUrl}"
-									target="_blank" class="attachment-chip"><jsp:include page="file_icon.jsp" /> <c:out
-										value="${f.fileName}" />
-								</a>
-							</c:forEach>
-						</div>
-					</c:if>
+					<c:set var="cwFilesSpacingClass" value="${not empty cwItem.description ? 'mt-12' : ''}" scope="request" />
+					<jsp:include page="cw_files_collapsible.jsp" />
 				</div>
 				<div class="cw-type-footer">
 					<a
@@ -147,16 +143,8 @@
 								</c:forEach>
 							</ul>
 						</c:if>
-						<c:if test="${not empty cwItem.files}">
-							<div class="attachment-list mt-12">
-								<c:forEach var="f" items="${cwItem.files}">
-									<a href="${pageContext.request.contextPath}${f.fileUrl}"
-										target="_blank" class="attachment-chip"><jsp:include page="file_icon.jsp" /> <c:out
-											value="${f.fileName}" />
-									</a>
-								</c:forEach>
-							</div>
-						</c:if>
+						<c:set var="cwFilesSpacingClass" value="mt-12" scope="request" />
+						<jsp:include page="cw_files_collapsible.jsp" />
 					</div>
 
 					<c:if test="${isTeacher}">
@@ -170,6 +158,55 @@
 								<span class="cw-type-stat-label muted xsmall">Assigned</span>
 							</div>
 						</div>
+					</c:if>
+				</div>
+				<div class="cw-card-comments">
+					<div class="cw-card-comments-header">
+						<span class="muted xsmall fw-bold">Class Comments (${not empty cwCardComments ? fn:length(cwCardComments) : 0})</span>
+					</div>
+					<c:if test="${not empty cwCardComments}">
+						<div class="cw-card-comments-list">
+							<c:forEach var="cmt" items="${cwCardComments}">
+								<div class="comment-item">
+									<div class="comment-author-wrap">
+										<c:choose>
+											<c:when test="${not empty cmt.user.profileImage}">
+												<img src="${pageContext.request.contextPath}${cmt.user.profileImage}"
+													alt="${cmt.user.fullName}" class="avatar-img sm">
+											</c:when>
+											<c:otherwise>
+												<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
+											</c:otherwise>
+										</c:choose>
+										<div class="comment-body-wrap">
+											<div class="comment-meta-line">
+												<strong><c:out value="${cmt.user.fullName}" /></strong>
+												<span class="muted xsmall">&bull; <span class="js-dt">${cmt.createdAt}</span></span>
+											</div>
+											<div class="comment-text"><c:out value="${cmt.content}" /></div>
+										</div>
+									</div>
+									<c:if test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+										<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete" method="post">
+											<input type="hidden" name="redirectUrl"
+												value="/courses/${course.id}/classwork<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>">
+											<button type="submit" class="btn btn-xs btn-ghost" title="Delete comment">&times;</button>
+										</form>
+									</c:if>
+								</div>
+							</c:forEach>
+						</div>
+					</c:if>
+					<c:if test="${!membership.isMuted}">
+						<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+							method="post" class="comment-form mt-8">
+							<input type="hidden" name="targetType" value="classwork">
+							<input type="hidden" name="targetId" value="${cwItem.id}">
+							<input type="hidden" name="redirectUrl"
+								value="/courses/${course.id}/classwork<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>">
+							<input type="text" name="content" required placeholder="Add a comment on this question...">
+							<button type="submit" class="btn btn-sm btn-primary">Post</button>
+						</form>
 					</c:if>
 				</div>
 				<div class="cw-type-footer">
@@ -198,16 +235,8 @@
 						<c:if test="${not empty cwItem.description}">
 							<p class="cw-type-desc mt-12"><c:out value="${cwItem.description}" /></p>
 						</c:if>
-						<c:if test="${not empty cwItem.files}">
-							<div class="attachment-list mt-12">
-								<c:forEach var="f" items="${cwItem.files}">
-									<a href="${pageContext.request.contextPath}${f.fileUrl}"
-										target="_blank" class="attachment-chip"><jsp:include page="file_icon.jsp" /> <c:out
-											value="${f.fileName}" />
-									</a>
-								</c:forEach>
-							</div>
-						</c:if>
+						<c:set var="cwFilesSpacingClass" value="mt-12" scope="request" />
+						<jsp:include page="cw_files_collapsible.jsp" />
 					</div>
 
 					<c:if test="${isTeacher}">
@@ -235,5 +264,6 @@
 				</div>
 			</c:otherwise>
 		</c:choose>
+		</div>
 	</div>
 </div>

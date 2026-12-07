@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,10 +87,10 @@ public class ClassworkServiceImpl implements ClassworkService {
 		} catch (Exception ex) {
 			throw new IllegalArgumentException("Invalid classwork type.");
 		}
-		if (dto.getTotalMarks() != null) {
+		if (parsedType != ClassworkEntity.ClassworkType.material && dto.getTotalMarks() != null) {
 			if (dto.getTotalMarks().compareTo(BigDecimal.ZERO) < 0
-					|| dto.getTotalMarks().compareTo(BigDecimal.valueOf(10000)) > 0) {
-				throw new IllegalArgumentException("Points must be between 0 and 10,000.");
+					|| dto.getTotalMarks().compareTo(BigDecimal.valueOf(100)) > 0) {
+				throw new IllegalArgumentException("Total marks must be between 0 and 100.");
 			}
 		}
 		if (parsedType == ClassworkEntity.ClassworkType.question
@@ -151,11 +152,17 @@ public class ClassworkServiceImpl implements ClassworkService {
 		cw.setType(parsedType);
 		cw.setTitle(dto.getTitle().trim());
 		cw.setDescription(dto.getDescription());
-		cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
-		if (dto.getAllowLateSubmission() != null) {
-			cw.setAllowLateSubmission(dto.getAllowLateSubmission());
+		if (parsedType == ClassworkEntity.ClassworkType.material) {
+			cw.setDueDate(null);
+			cw.setAllowLateSubmission(true);
+			cw.setTotalMarks(null);
+		} else {
+			cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
+			if (dto.getAllowLateSubmission() != null) {
+				cw.setAllowLateSubmission(dto.getAllowLateSubmission());
+			}
+			cw.setTotalMarks(dto.getTotalMarks());
 		}
-		cw.setTotalMarks(dto.getTotalMarks());
 		applyQuestionFields(cw, dto);
 		if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
 			cw.setStatus(ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus()));
@@ -168,6 +175,17 @@ public class ClassworkServiceImpl implements ClassworkService {
 			cw.setTopic(topic);
 		} else {
 			cw.setTopic(null);
+		}
+
+		if (dto.getRemoveFileIds() != null && !dto.getRemoveFileIds().isEmpty() && cw.getFiles() != null) {
+			Set<Integer> removeIds = new HashSet<>(dto.getRemoveFileIds());
+			Iterator<ClassworkFileEntity> it = cw.getFiles().iterator();
+			while (it.hasNext()) {
+				ClassworkFileEntity existing = it.next();
+				if (existing.getId() != null && removeIds.contains(existing.getId())) {
+					it.remove();
+				}
+			}
 		}
 
 		attachFiles(cw, files);
@@ -192,8 +210,8 @@ public class ClassworkServiceImpl implements ClassworkService {
 		} else {
 			cw.setQuestionOptions(null);
 		}
-		cw.setAllowPeerReply(Boolean.TRUE.equals(dto.getAllowPeerReply()));
-		cw.setAllowEditAnswer(Boolean.TRUE.equals(dto.getAllowEditAnswer()));
+		cw.setAllowPeerReply(true);
+		cw.setAllowEditAnswer(true);
 	}
 
 	private void attachFiles(ClassworkEntity cw, MultipartFile[] files) throws IOException {

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign In - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_6">
 </head>
 <body class="auth-body">
 	<div class="auth-card">
@@ -53,6 +53,6 @@
 				account</a>
 		</div>
 	</div>
-	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_7"></script>
 </body>
 </html>

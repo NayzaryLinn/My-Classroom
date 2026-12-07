@@ -49,7 +49,7 @@ public class DashboardController {
 			RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		if (courseDTO.getCourseName() == null || courseDTO.getCourseName().isBlank()) {
-			redirectAttributes.addFlashAttribute("errorMessage", "Course name is required.");
+			redirectAttributes.addFlashAttribute("errorMessage", "Class Name is required");
 			return "redirect:/dashboard";
 		}
 		try {

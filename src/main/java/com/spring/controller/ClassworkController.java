@@ -70,6 +70,14 @@ public class ClassworkController {
 		model.addAttribute("topics", topics);
 		model.addAttribute("classworkList", classworkList);
 		model.addAttribute("selectedTopicId", topicId);
+		List<CommentEntity> cwComments = commentService.getAllCourseComments(courseId).stream()
+				.filter(c -> c.getTargetType() == CommentEntity.TargetType.classwork && c.getTargetId() != null)
+				.collect(Collectors.toList());
+		Map<Integer, List<CommentEntity>> cwCommentsMap = new HashMap<>();
+		for (CommentEntity cmt : cwComments) {
+			cwCommentsMap.computeIfAbsent(cmt.getTargetId(), k -> new ArrayList<>()).add(cmt);
+		}
+		model.addAttribute("cwCommentsMap", cwCommentsMap);
 		if (isTeacher) {
 			List<ClassworkEntity> reusableClasswork = classworkService.getReusableClassworkForTeacher(courseId,
 					user.getId());
@@ -257,10 +265,33 @@ public class ClassworkController {
 				}
 			}
 			int assignedCount = Math.max(0, courseStudents.size() - (toReviewCount + gradedCount));
+			Map<Integer, List<SubmissionHistoryEntity>> submissionHistoryMap = submissionService
+					.getSubmissionHistoryMapForClasswork(id);
+			Map<Integer, Boolean> historyLateMap = new HashMap<>();
+			LocalDateTime deadline = cw.getDueDate();
+			for (List<SubmissionHistoryEntity> histList : submissionHistoryMap.values()) {
+				for (SubmissionHistoryEntity h : histList) {
+					boolean entryLate = deadline != null && h.getActionAt() != null
+							&& h.getActionAt().isAfter(deadline);
+					historyLateMap.put(h.getId(), entryLate);
+				}
+			}
+			Map<Integer, Boolean> origLateMap = new HashMap<>();
+			Map<Integer, Boolean> resubLateMap = new HashMap<>();
+			for (SubmissionEntity sub : submissions) {
+				LocalDateTime origAt = sub.getFirstSubmittedAt() != null ? sub.getFirstSubmittedAt()
+						: sub.getSubmittedAt();
+				origLateMap.put(sub.getId(), deadline != null && origAt != null && origAt.isAfter(deadline));
+				resubLateMap.put(sub.getId(), deadline != null && sub.getSubmittedAt() != null
+						&& sub.getSubmittedAt().isAfter(deadline));
+			}
 			model.addAttribute("submissions", submissions);
 			model.addAttribute("courseStudents", courseStudents);
 			model.addAttribute("submissionByStudentId", submissionByStudentId);
-			model.addAttribute("submissionHistoryMap", submissionService.getSubmissionHistoryMapForClasswork(id));
+			model.addAttribute("submissionHistoryMap", submissionHistoryMap);
+			model.addAttribute("historyLateMap", historyLateMap);
+			model.addAttribute("origLateMap", origLateMap);
+			model.addAttribute("resubLateMap", resubLateMap);
 			model.addAttribute("toReviewCount", toReviewCount);
 			model.addAttribute("gradedCount", gradedCount);
 			model.addAttribute("assignedCount", assignedCount);

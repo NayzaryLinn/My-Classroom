@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${cw.title}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_3">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_11">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -288,27 +288,6 @@
 														</div>
 													</div>
 
-													<div class="submission-summary-meta mt-12">
-														<div class="submission-meta-row">
-															<span class="muted xsmall">Original submission:</span>
-															<span class="xsmall"><span class="js-dt-sec">${origSubmittedAt}</span></span>
-															<span class="badge badge-xs ${origWasLate ? 'badge-danger' : 'badge-ontime'}">${origWasLate ? 'Late' : 'On Time'}</span>
-														</div>
-														<c:if test="${hasResubmission}">
-															<div class="submission-meta-row">
-																<span class="muted xsmall">Latest resubmission:</span>
-																<span class="xsmall"><span class="js-dt-sec">${sub.submittedAt}</span></span>
-																<span class="badge badge-xs ${sub.isLate ? 'badge-danger' : 'badge-ontime'}">${sub.isLate ? 'Late' : 'On Time'}</span>
-															</div>
-														</c:if>
-														<c:if test="${not empty sub.lastEditedAt}">
-															<div class="submission-meta-row">
-																<span class="muted xsmall">Last edited:</span>
-																<span class="xsmall"><span class="js-dt-sec">${sub.lastEditedAt}</span></span>
-															</div>
-														</c:if>
-													</div>
-
 													<c:if test="${not empty sub.comment}">
 														<p class="small mt-12 pre-wrap"><c:out value="${sub.comment}" /></p>
 													</c:if>
@@ -327,52 +306,54 @@
 													<div class="mt-12">
 														<button type="button" class="btn btn-xs btn-outline"
 															onclick="toggleElement('history-work-${sub.id}')">
-															Submission &amp; Edit History (${not empty subHistory ? subHistory.size() : 1})
+															View Submission History
 														</button>
 														<div id="history-work-${sub.id}" class="history-panel hidden mt-8">
-															<div class="history-timeline">
-																<c:choose>
-																	<c:when test="${not empty subHistory}">
-																		<c:forEach var="hist" items="${subHistory}">
+															<div class="history-timeline history-timestamps-only">
+																<c:set var="tsCount" value="0" />
+																<c:if test="${not empty subHistory}">
+																	<c:forEach var="hist" items="${subHistory}">
+																		<c:if test="${hist.actionType == 'submitted' || hist.actionType == 'resubmitted'}">
+																			<c:set var="tsCount" value="${tsCount + 1}" />
+																			<c:set var="histIsLate" value="${historyLateMap[hist.id]}" />
 																			<div class="history-entry">
 																				<div class="history-entry-header">
-																					<span class="badge badge-xs ${hist.actionType == 'edited' ? 'badge-material' : 'badge-assignment'}">
-																						<c:choose>
-																							<c:when test="${hist.actionType == 'submitted'}">Original Submission</c:when>
-																							<c:when test="${hist.actionType == 'resubmitted'}">Resubmitted</c:when>
-																							<c:when test="${hist.details == 'Unsubmitted assignment to edit'}">Unsubmitted</c:when>
-																							<c:otherwise>Edited</c:otherwise>
-																						</c:choose>
+																					<span class="badge badge-xs ${hist.actionType == 'submitted' ? 'badge-assignment' : 'badge-material'}">
+																						${hist.actionType == 'submitted' ? 'Initial Submission' : 'Resubmission'}
 																					</span>
-																					<c:if test="${hist.actionType != 'edited'}">
-																						<span class="badge badge-xs ${hist.isLate ? 'badge-danger' : 'badge-ontime'}">
-																							${hist.isLate ? 'Late' : 'On Time'}
-																						</span>
-																					</c:if>
-																					<span class="muted xsmall js-dt-sec">${hist.actionAt}</span>
+																					<span class="badge badge-xs ${histIsLate ? 'badge-danger' : 'badge-ontime'}">
+																						${histIsLate ? 'Late' : 'On Time'}
+																					</span>
+																					<span class="xsmall js-dt-sec">${hist.actionAt}</span>
 																				</div>
-																				<c:if test="${not empty hist.details}">
-																					<div class="xsmall mt-4"><c:out value="${hist.details}" /></div>
-																				</c:if>
-																				<c:if test="${not empty hist.fileNames}">
-																					<div class="muted xsmall mt-4">Files: <c:out value="${hist.fileNames}" /></div>
-																				</c:if>
-																				<c:if test="${not empty hist.commentSnapshot}">
-																					<div class="history-comment-snippet xsmall mt-4">Note: "<c:out value="${hist.commentSnapshot}" />"</div>
-																				</c:if>
 																			</div>
-																		</c:forEach>
-																	</c:when>
-																	<c:otherwise>
+																		</c:if>
+																	</c:forEach>
+																</c:if>
+																<c:if test="${tsCount == 0 && not empty origSubmittedAt}">
+																	<c:set var="fallbackOrigLate" value="${origLateMap[sub.id]}" />
+																	<div class="history-entry">
+																		<div class="history-entry-header">
+																			<span class="badge badge-xs badge-assignment">Initial Submission</span>
+																			<span class="badge badge-xs ${fallbackOrigLate ? 'badge-danger' : 'badge-ontime'}">
+																				${fallbackOrigLate ? 'Late' : 'On Time'}
+																			</span>
+																			<span class="xsmall js-dt-sec">${origSubmittedAt}</span>
+																		</div>
+																	</div>
+																	<c:if test="${hasResubmission && not empty sub.submittedAt}">
+																		<c:set var="fallbackResubLate" value="${resubLateMap[sub.id]}" />
 																		<div class="history-entry">
 																			<div class="history-entry-header">
-																				<span class="badge badge-xs badge-assignment">Original Submission</span>
-																				<span class="badge badge-xs ${origWasLate ? 'badge-danger' : 'badge-ontime'}">${origWasLate ? 'Late' : 'On Time'}</span>
-																				<span class="muted xsmall js-dt-sec">${origSubmittedAt}</span>
+																				<span class="badge badge-xs badge-material">Resubmission</span>
+																				<span class="badge badge-xs ${fallbackResubLate ? 'badge-danger' : 'badge-ontime'}">
+																					${fallbackResubLate ? 'Late' : 'On Time'}
+																				</span>
+																				<span class="xsmall js-dt-sec">${sub.submittedAt}</span>
 																			</div>
 																		</div>
-																	</c:otherwise>
-																</c:choose>
+																	</c:if>
+																</c:if>
 															</div>
 														</div>
 													</div>
@@ -410,7 +391,7 @@
 					</div>
 				</c:when>
 				<c:otherwise>
-					<div class="detail-layout ${cw.type == 'material' ? 'detail-layout-full' : ''}">
+					<div class="detail-layout ${cw.type == 'material' || isTeacher ? 'detail-layout-full' : ''}">
 				<!-- Left: Classwork Instructions & Class Comments -->
 				<div class="detail-main">
 					<div class="card mb-20">
@@ -493,13 +474,6 @@
 							</div>
 						</c:if>
 
-						<c:if test="${isTeacher && cw.type == 'question'}">
-							<div class="badge-inline-group mt-12">
-								<span class="badge">${cw.peerReplyAllowed ? 'Students can reply to each other' : 'Peer replies disabled'}</span>
-								<span class="badge">${cw.editAnswerAllowed ? 'Students can edit answer' : 'Answer editing disabled'}</span>
-							</div>
-						</c:if>
-
 						<c:if test="${not empty cw.files}">
 							<div class="mt-16">
 								<div class="muted xsmall mb-4">
@@ -523,10 +497,10 @@
 
 					<!-- Class Comments on Classwork -->
 					<div class="card">
-						<h4>Class Comments</h4>
+						<h4>Class Comments (${comments.size()})</h4>
 						<c:choose>
-							<c:when test="${!isTeacher && cw.type == 'question' && !cw.peerReplyAllowed}">
-								<p class="muted small mt-8">Class replies are disabled by your teacher for this question.</p>
+							<c:when test="${empty comments}">
+								<p class="muted small mt-8">No comments yet. Start the discussion below.</p>
 							</c:when>
 							<c:otherwise>
 								<c:forEach var="cmt" items="${comments}">
@@ -542,10 +516,10 @@
 													<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
 												</c:otherwise>
 											</c:choose>
-											<div>
+											<div class="comment-body-wrap">
 												<strong><c:out value="${cmt.user.fullName}" /></strong> <span
 													class="muted xsmall js-dt">${cmt.createdAt}</span>
-												<div>
+												<div class="comment-text">
 													<c:out value="${cmt.content}" />
 												</div>
 											</div>
@@ -562,31 +536,28 @@
 										</c:if>
 									</div>
 								</c:forEach>
-
-								<c:if test="${!membership.isMuted}">
-									<form
-										action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-										method="post" class="comment-form mt-12">
-										<input type="hidden" name="targetType" value="classwork">
-										<input type="hidden" name="targetId" value="${cw.id}"> <input
-											type="hidden" name="redirectUrl"
-											value="/courses/${course.id}/classwork/${cw.id}"> <input
-											type="text" name="content" required
-											placeholder="Add a class comment...">
-										<button type="submit" class="btn btn-sm btn-primary">Post</button>
-									</form>
-								</c:if>
 							</c:otherwise>
 						</c:choose>
+
+						<c:if test="${!membership.isMuted}">
+							<form
+								action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+								method="post" class="comment-form mt-12">
+								<input type="hidden" name="targetType" value="classwork">
+								<input type="hidden" name="targetId" value="${cw.id}"> <input
+									type="hidden" name="redirectUrl"
+									value="/courses/${course.id}/classwork/${cw.id}"> <input
+									type="text" name="content" required
+									placeholder="Add a class comment...">
+								<button type="submit" class="btn btn-sm btn-primary">Post</button>
+							</form>
+						</c:if>
 					</div>
 				</div>
 
-				<!-- Right: Student Submission Box OR Teacher Grading Panel (omitted for Materials) -->
-				<c:if test="${cw.type != 'material'}">
+				<!-- Right: Student Submission Box (omitted for Materials and Teacher View Instructions) -->
+				<c:if test="${cw.type != 'material' && !isTeacher}">
 				<div class="detail-sidebar">
-					<c:choose>
-
-						<c:when test="${!isTeacher}">
 							<c:set var="isSubmitted" value="${not empty mySubmission && mySubmission.status != 'draft'}" />
 							<c:set var="isUnsubmittedState" value="${not empty mySubmission && mySubmission.status == 'draft' && not empty mySubmission.firstSubmittedAt}" />
 							<div class="card">
@@ -662,9 +633,6 @@
 												<div class="alert alert-error mt-12">
 													Due date has passed and late submissions are not allowed, so this submission is locked.
 												</div>
-											</c:when>
-											<c:when test="${cw.type == 'question' && !cw.editAnswerAllowed}">
-												<p class="muted xsmall mt-12">Your answer has been submitted. Editing answers is disabled for this question.</p>
 											</c:when>
 											<c:otherwise>
 												<button type="button" id="unsubmitTriggerBtn"
@@ -768,166 +736,6 @@
 									</c:otherwise>
 								</c:choose>
 							</div>
-						</c:when>
-
-						<c:otherwise>
-							<div class="card">
-								<div class="form-row-between">
-									<h3>${cw.type == 'question' ? 'Student Responses' : 'Student Submissions'} (${submissions.size()})</h3>
-									<a href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if><c:if test='${not empty param.topicId}'>&topicId=${param.topicId}</c:if>"
-										class="small-link">Review Work</a>
-								</div>
-								<c:choose>
-									<c:when test="${empty submissions}">
-										<p class="muted small mt-8">No students have turned in work
-											yet.</p>
-									</c:when>
-									<c:otherwise>
-										<c:forEach var="sub" items="${submissions}">
-											<c:set var="sideHistory" value="${submissionHistoryMap[sub.id]}" />
-											<c:set var="sideOrigAt" value="${not empty sub.firstSubmittedAt ? sub.firstSubmittedAt : sub.submittedAt}" />
-											<c:set var="sideOrigLate" value="${not empty sub.firstSubmittedAt ? sub.firstSubmittedLate : (sub.isLate || sub.status == 'late')}" />
-											<c:set var="sideHasResub" value="${sub.submissionCount > 1 || (not empty sub.firstSubmittedAt && sub.submittedAt != sub.firstSubmittedAt)}" />
-											<div class="submission-card">
-												<div class="form-row-between">
-													<div class="post-author">
-														<c:choose>
-															<c:when test="${not empty sub.student.profileImage}">
-																<img
-																	src="${pageContext.request.contextPath}${sub.student.profileImage}"
-																	alt="${sub.student.fullName}" class="avatar-img sm">
-															</c:when>
-															<c:otherwise>
-																<span class="avatar-circle sm">${sub.student.fullName.substring(0,1).toUpperCase()}</span>
-															</c:otherwise>
-														</c:choose>
-														<strong><c:out value="${sub.student.fullName}" /></strong>
-													</div>
-													<div class="badge-inline-group">
-														<span class="badge ${sub.status == 'late' ? 'badge-danger' : ''}">${sub.status}</span>
-														<c:choose>
-															<c:when test="${sub.isLate || sub.status == 'late'}">
-																<c:if test="${sub.status != 'late'}">
-																	<span class="badge badge-danger">Late</span>
-																</c:if>
-															</c:when>
-															<c:otherwise>
-																<span class="badge badge-ontime">On Time</span>
-															</c:otherwise>
-														</c:choose>
-													</div>
-												</div>
-												<div class="submission-summary-meta mt-8">
-													<div class="submission-meta-row">
-														<span class="muted xsmall">Original:</span>
-														<span class="xsmall js-dt-sec">${sideOrigAt}</span>
-														<span class="badge badge-xs ${sideOrigLate ? 'badge-danger' : 'badge-ontime'}">${sideOrigLate ? 'Late' : 'On Time'}</span>
-													</div>
-													<c:if test="${sideHasResub}">
-														<div class="submission-meta-row">
-															<span class="muted xsmall">Resubmitted:</span>
-															<span class="xsmall js-dt-sec">${sub.submittedAt}</span>
-															<span class="badge badge-xs ${sub.isLate ? 'badge-danger' : 'badge-ontime'}">${sub.isLate ? 'Late' : 'On Time'}</span>
-														</div>
-													</c:if>
-													<c:if test="${not empty sub.lastEditedAt}">
-														<div class="submission-meta-row">
-															<span class="muted xsmall">Last edited:</span>
-															<span class="xsmall js-dt-sec">${sub.lastEditedAt}</span>
-														</div>
-													</c:if>
-												</div>
-												<c:if test="${not empty sub.comment}">
-													<p class="small mt-4">
-														<c:out value="${sub.comment}" />
-													</p>
-												</c:if>
-												<c:forEach var="sf" items="${sub.files}">
-													<a href="${pageContext.request.contextPath}${sf.fileUrl}"
-														target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
-															value="${sf.fileName}" />
-													</a>
-												</c:forEach>
-
-												<div class="mt-8">
-													<button type="button" class="btn btn-xs btn-outline"
-														onclick="toggleElement('history-side-${sub.id}')">
-														Submission &amp; Edit History (${not empty sideHistory ? sideHistory.size() : 1})
-													</button>
-													<div id="history-side-${sub.id}" class="history-panel hidden mt-8">
-														<div class="history-timeline">
-															<c:choose>
-																<c:when test="${not empty sideHistory}">
-																	<c:forEach var="sh" items="${sideHistory}">
-																		<div class="history-entry">
-																			<div class="history-entry-header">
-																				<span class="badge badge-xs ${sh.actionType == 'edited' ? 'badge-material' : 'badge-assignment'}">
-																					<c:choose>
-																						<c:when test="${sh.actionType == 'submitted'}">Original Submission</c:when>
-																						<c:when test="${sh.actionType == 'resubmitted'}">Resubmitted</c:when>
-																						<c:when test="${sh.details == 'Unsubmitted assignment to edit'}">Unsubmitted</c:when>
-																						<c:otherwise>Edited</c:otherwise>
-																					</c:choose>
-																				</span>
-																				<c:if test="${sh.actionType != 'edited'}">
-																					<span class="badge badge-xs ${sh.isLate ? 'badge-danger' : 'badge-ontime'}">
-																						${sh.isLate ? 'Late' : 'On Time'}
-																					</span>
-																				</c:if>
-																				<span class="muted xsmall js-dt-sec">${sh.actionAt}</span>
-																			</div>
-																			<c:if test="${not empty sh.details}">
-																				<div class="xsmall mt-4"><c:out value="${sh.details}" /></div>
-																			</c:if>
-																			<c:if test="${not empty sh.fileNames}">
-																				<div class="muted xsmall mt-4">Files: <c:out value="${sh.fileNames}" /></div>
-																			</c:if>
-																		</div>
-																	</c:forEach>
-																</c:when>
-																<c:otherwise>
-																	<div class="history-entry">
-																		<div class="history-entry-header">
-																			<span class="badge badge-xs badge-assignment">Original Submission</span>
-																			<span class="badge badge-xs ${sideOrigLate ? 'badge-danger' : 'badge-ontime'}">${sideOrigLate ? 'Late' : 'On Time'}</span>
-																			<span class="muted xsmall js-dt-sec">${sideOrigAt}</span>
-																		</div>
-																	</div>
-																</c:otherwise>
-															</c:choose>
-														</div>
-													</div>
-												</div>
-
-												<form
-													action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
-													method="post" class="form-stack mt-12">
-													<div class="form-row-2">
-														<input type="number" step="0.01" min="0"
-															<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
-															name="marks" value="${sub.marks}"
-															placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
-															required>
-														<select name="status">
-															<option value="graded"
-																${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
-															<option value="returned"
-																${sub.status == 'returned' ? 'selected' : ''}>Returned</option>
-														</select>
-													</div>
-													<input type="text" name="feedback"
-														value="<c:out value='${sub.feedback}'/>"
-														placeholder="Feedback to student...">
-													<button type="submit" class="btn btn-sm btn-primary">Save
-														Grade</button>
-												</form>
-											</div>
-										</c:forEach>
-									</c:otherwise>
-								</c:choose>
-							</div>
-						</c:otherwise>
-					</c:choose>
 				</div>
 				</c:if>
 			</div>
@@ -967,7 +775,7 @@
 		<div id="editCwModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h3>Edit Classwork</h3>
+					<h3 id="editCwModalTitle">Edit ${cw.type == 'material' ? 'Material' : (cw.type == 'question' ? 'Question' : 'Assignment')}</h3>
 					<button type="button" class="close-btn"
 						onclick="toggleModal('editCwModal')">&times;</button>
 				</div>
@@ -1006,27 +814,77 @@
 								</c:forEach>
 							</select>
 						</div>
-						<div class="form-group">
-							<label>Total Marks</label> <input type="number" step="0.01"
-								name="totalMarks" value="${cw.totalMarks}">
+						<div id="editTotalMarksGroup"
+							class="form-group ${cw.type == 'material' ? 'hidden' : ''}">
+							<label for="editTotalMarksInput">Total Marks (max 100)</label>
+							<input id="editTotalMarksInput" type="number" step="0.01" min="0"
+								max="100" name="totalMarks" value="${cw.totalMarks}"
+								${cw.type == 'material' ? 'disabled' : ''}>
 						</div>
 					</div>
-					<div class="form-row-2">
-						<div class="form-group">
-							<label>Due Date</label> <input type="datetime-local"
-								name="dueDate" value="${cwDTO.dueDate}">
+					<div id="editDueRow" class="form-row-2 ${cw.type == 'material' ? 'hidden' : ''}">
+						<div id="editDueDateGroup"
+							class="form-group ${cw.type == 'material' ? 'hidden' : ''}">
+							<label for="editDueDateInput">Due Date</label>
+							<input id="editDueDateInput" type="datetime-local"
+								name="dueDate" value="${cwDTO.dueDate}"
+								${cw.type == 'material' ? 'disabled' : ''}>
 						</div>
 						<div id="editLatePolicyGroup"
 							class="form-group ${cw.type == 'material' ? 'hidden' : ''}">
-							<label>Late Submissions</label> <select name="allowLateSubmission">
+							<label for="editLatePolicySelect">Late Submissions</label>
+							<select id="editLatePolicySelect" name="allowLateSubmission"
+								${cw.type == 'material' ? 'disabled' : ''}>
 								<option value="true" ${cw.lateSubmissionAllowed ? 'selected' : ''}>Allow late submissions</option>
 								<option value="false" ${!cw.lateSubmissionAllowed ? 'selected' : ''}>Do not allow late submissions</option>
 							</select>
 						</div>
 					</div>
-					<div class="form-group">
-						<label>Add More Attachments</label> <input type="file"
-							name="attachments" multiple>
+					<c:if test="${not empty cw.files}">
+						<div class="form-group">
+							<label>Current Attachments</label>
+							<div class="saved-files-edit-list">
+								<c:forEach var="ef" items="${cw.files}">
+									<div class="saved-file-edit-row">
+										<a href="${pageContext.request.contextPath}${ef.fileUrl}"
+											target="_blank" class="saved-file-edit-link">
+											<jsp:include page="fragments/file_icon.jsp" />
+											<span class="saved-file-edit-name"><c:out value="${ef.fileName}" /></span>
+										</a>
+										<label class="saved-file-remove-toggle">
+											<input type="checkbox" name="removeFileIds" value="${ef.id}"
+												onchange="toggleSavedEditFileRemoval(this)">
+											<span class="saved-file-remove-label">Remove</span>
+										</label>
+									</div>
+								</c:forEach>
+							</div>
+						</div>
+					</c:if>
+					<div class="form-group cw-attach-group">
+						<label>Upload Files (multiple allowed)</label>
+						<input type="file" id="editCwAttachPicker" class="cw-sr-file-input"
+							multiple tabindex="-1"
+							onchange="addClassworkStagedFiles('editCw', this)">
+						<input type="file" id="editCwAttachFiles" name="attachments"
+							class="cw-sr-file-input" multiple tabindex="-1">
+						<div class="cw-q-attach-tools">
+							<label for="editCwAttachPicker" class="cw-q-attach-btn"
+								role="button" tabindex="0"
+								onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openClassworkAttachPicker('editCw');}">
+								<span class="cw-q-attach-circle" aria-hidden="true">
+									<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+										stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+										stroke-linejoin="round">
+										<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+										<polyline points="17 8 12 3 7 8"></polyline>
+										<line x1="12" y1="3" x2="12" y2="15"></line>
+									</svg>
+								</span>
+								<span class="cw-q-attach-label">Upload</span>
+							</label>
+						</div>
+						<div id="editCwAttachedList" class="selected-files-list hidden"></div>
 					</div>
 					<div id="editQuestionSettingsGroup"
 						class="form-stack ${cw.type != 'question' ? 'hidden' : ''}">
@@ -1076,18 +934,6 @@
 							<button type="button" class="btn btn-xs btn-outline mt-8"
 								onclick="addQuestionOptionRow('editQuestionOptionsList')">+ Add option</button>
 						</div>
-						<div class="cw-q-side-checks">
-							<label class="cw-q-check-row">
-								<input type="checkbox" name="allowPeerReply" value="true"
-									${cw.peerReplyAllowed ? 'checked' : ''}>
-								<span class="small">Students can reply to each other</span>
-							</label>
-							<label class="cw-q-check-row">
-								<input type="checkbox" name="allowEditAnswer" value="true"
-									${cw.editAnswerAllowed ? 'checked' : ''}>
-								<span class="small">Students can edit answer</span>
-							</label>
-						</div>
 					</div>
 					<div class="modal-actions">
 						<button type="button" class="btn btn-ghost"
@@ -1100,6 +946,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_3"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_11"></script>
 </body>
 </html>

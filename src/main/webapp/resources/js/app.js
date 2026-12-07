@@ -90,6 +90,16 @@ function openClassModal(modalId) {
     if (menu) {
         menu.classList.add('hidden');
     }
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        const form = modal.querySelector('form');
+        if (form) {
+            form.reset();
+            if (typeof clearFormErrors === 'function') {
+                clearFormErrors(form);
+            }
+        }
+    }
     toggleModal(modalId);
 }
 
@@ -271,18 +281,50 @@ function copyClassworkLink(relativePath, menuId, metaId) {
 function syncCollapseAllBtnLabel() {
     const btn = document.getElementById('cwCollapseAllBtn');
     const drawers = document.querySelectorAll('.cw-type-drawer');
-    if (!btn || drawers.length === 0) return;
-    const allVisible = Array.from(drawers).every(function(d) {
-        return !d.classList.contains('hidden');
+    const topics = document.querySelectorAll('.cw-topic-body');
+    if (!btn || (drawers.length === 0 && topics.length === 0)) return;
+    const topicsVisible = Array.from(topics).every(function(t) {
+        return !t.classList.contains('hidden') && !t.classList.contains('is-collapsed');
     });
+    const drawersVisible = Array.from(drawers).every(function(d) {
+        return !d.classList.contains('hidden') && !d.classList.contains('is-collapsed');
+    });
+    const allVisible = topicsVisible && drawersVisible;
     btn.innerHTML = allVisible ? '&#9652; Collapse all' : '&#9662; Expand all';
 }
 
-function expandAllClassworkCards() {
-    const drawers = document.querySelectorAll('.cw-type-drawer');
-    if (drawers.length === 0) return;
-    drawers.forEach(function(d) {
+function collapseAllClassworkCards() {
+    document.querySelectorAll('.cw-topic-body, .cw-files-body').forEach(function(panel) {
+        panel.classList.remove('hidden');
+        panel.classList.add('is-collapsed');
+        panel.style.display = '';
+    });
+    document.querySelectorAll('.topic-collapse-btn, .cw-files-toggle-btn').forEach(function(btn) {
+        btn.setAttribute('aria-expanded', 'false');
+    });
+    document.querySelectorAll('.cw-type-drawer').forEach(function(d) {
         d.classList.remove('hidden');
+        d.classList.add('is-collapsed');
+        d.style.display = '';
+        const card = d.closest('.cw-type-card');
+        if (card) card.classList.remove('cw-accordion-open');
+    });
+    syncCollapseAllBtnLabel();
+}
+
+function expandAllClassworkCards() {
+    document.querySelectorAll('.cw-topic-body, .cw-files-body, .cw-file-body').forEach(function(panel) {
+        panel.classList.remove('hidden', 'is-collapsed');
+        panel.style.display = '';
+    });
+    document.querySelectorAll('.cw-file-item.is-file-collapsed').forEach(function(item) {
+        item.classList.remove('is-file-collapsed');
+    });
+    document.querySelectorAll('.topic-collapse-btn, .cw-files-toggle-btn, .cw-file-item-toggle').forEach(function(btn) {
+        btn.setAttribute('aria-expanded', 'true');
+    });
+    document.querySelectorAll('.cw-type-drawer').forEach(function(d) {
+        d.classList.remove('hidden', 'is-collapsed');
         d.style.display = '';
         const card = d.closest('.cw-type-card');
         if (card) card.classList.add('cw-accordion-open');
@@ -299,24 +341,71 @@ function toggleClassworkCard(cwId, event) {
     const card = document.getElementById('cw-card-' + cwId);
     const body = document.getElementById('cw-body-' + cwId);
     if (!card || !body) return;
-    const isCollapsed = body.classList.toggle('hidden');
+    body.classList.remove('hidden');
+    const isCollapsed = body.classList.toggle('is-collapsed');
     card.classList.toggle('cw-accordion-open', !isCollapsed);
     syncCollapseAllBtnLabel();
 }
 
 function toggleAllClassworkCards(btn) {
     const drawers = document.querySelectorAll('.cw-type-drawer');
-    if (drawers.length === 0) return;
-    const allVisible = Array.from(drawers).every(function(d) {
-        return !d.classList.contains('hidden');
+    const topics = document.querySelectorAll('.cw-topic-body');
+    if (drawers.length === 0 && topics.length === 0) return;
+    const topicsVisible = Array.from(topics).every(function(t) {
+        return !t.classList.contains('hidden') && !t.classList.contains('is-collapsed');
     });
-    const shouldHide = allVisible;
-    drawers.forEach(function(d) {
-        d.classList.toggle('hidden', shouldHide);
-        const card = d.closest('.cw-type-card');
-        if (card) card.classList.toggle('cw-accordion-open', !shouldHide);
+    const drawersVisible = Array.from(drawers).every(function(d) {
+        return !d.classList.contains('hidden') && !d.classList.contains('is-collapsed');
     });
+    if (topicsVisible && drawersVisible) {
+        collapseAllClassworkCards();
+    } else {
+        expandAllClassworkCards();
+    }
+}
+
+function toggleTopicSection(btn) {
+    if (!btn) return;
+    const section = btn.closest('.topic-section');
+    const body = section ? section.querySelector('.cw-topic-body') : null;
+    if (!body) return;
+    body.classList.remove('hidden');
+    const isCollapsed = body.classList.toggle('is-collapsed');
+    btn.setAttribute('aria-expanded', String(!isCollapsed));
     syncCollapseAllBtnLabel();
+}
+
+function toggleCardFilesGroup(btn) {
+    if (!btn) return;
+    const section = btn.closest('.cw-files-section');
+    const body = section ? section.querySelector('.cw-files-body') : null;
+    if (!body) return;
+    body.classList.remove('hidden');
+    const isCollapsed = body.classList.toggle('is-collapsed');
+    btn.setAttribute('aria-expanded', String(!isCollapsed));
+}
+
+function toggleSingleClassworkFile(btn) {
+    if (!btn) return;
+    const item = btn.closest('.cw-file-item');
+    const body = item ? item.querySelector('.cw-file-body') : null;
+    if (!item || !body) return;
+    body.classList.remove('hidden');
+    const isCollapsed = body.classList.toggle('is-collapsed');
+    item.classList.toggle('is-file-collapsed', isCollapsed);
+    btn.setAttribute('aria-expanded', String(!isCollapsed));
+}
+
+function toggleSavedEditFileRemoval(checkbox) {
+    if (!checkbox) return;
+    const row = checkbox.closest('.saved-file-edit-row');
+    if (row) {
+        row.classList.toggle('is-marked-remove', checkbox.checked);
+        const label = row.querySelector('.saved-file-remove-label');
+        if (label) {
+            label.textContent = checkbox.checked ? 'Will remove' : 'Remove';
+        }
+    }
 }
 
 function openEditAnnouncement(annId) {
@@ -492,8 +581,8 @@ function onToggleSavedFileRemove(savedFileId, checked) {
     }
 }
 
-function toggleAudiencePicker(show) {
-    const picker = document.getElementById('announcementAudiencePicker');
+function toggleAudiencePicker(show, pickerId) {
+    const picker = document.getElementById(pickerId || 'announcementAudiencePicker');
     if (!picker) return;
     picker.classList.toggle('hidden', !show);
 }
@@ -519,7 +608,8 @@ const classworkStagedFiles = {
     assignment: [],
     material: [],
     question: [],
-    reusePost: []
+    reusePost: [],
+    editCw: []
 };
 
 function syncClassworkFileInput(prefix) {
@@ -787,13 +877,16 @@ function openTopicModal() {
     if (modal) modal.classList.remove('hidden');
 }
 
-function setAllAudienceCheckboxes(checked) {
-    const picker = document.getElementById('announcementAudiencePicker');
+function setAllAudienceCheckboxes(checked, pickerId) {
+    const picker = document.getElementById(pickerId || 'announcementAudiencePicker');
     if (!picker) return;
     const boxes = picker.querySelectorAll('input[name="allowedUserIds"]');
     boxes.forEach(function(cb) {
         cb.checked = checked;
     });
+    if (checked && typeof clearFieldError === 'function') {
+        clearFieldError(picker);
+    }
 }
 
 function handleProfilePhotoChange(input) {
@@ -866,10 +959,30 @@ function previewBannerImage(input, previewId) {
 }
 
 function onEditClassworkTypeChange(typeVal) {
-    const group = document.getElementById('editLatePolicyGroup');
-    if (group) {
-        group.classList.toggle('hidden', typeVal === 'material');
+    const isMaterial = typeVal === 'material';
+    const titleEl = document.getElementById('editCwModalTitle');
+    if (titleEl) {
+        titleEl.textContent = isMaterial ? 'Edit Material' : (typeVal === 'question' ? 'Edit Question' : 'Edit Assignment');
     }
+    const marksGroup = document.getElementById('editTotalMarksGroup');
+    const marksInput = document.getElementById('editTotalMarksInput');
+    if (marksGroup) marksGroup.classList.toggle('hidden', isMaterial);
+    if (marksInput) {
+        marksInput.disabled = isMaterial;
+        if (isMaterial && typeof clearFieldError === 'function') clearFieldError(marksInput);
+    }
+    const dueRow = document.getElementById('editDueRow');
+    if (dueRow) dueRow.classList.toggle('hidden', isMaterial);
+    const dueGroup = document.getElementById('editDueDateGroup');
+    const dueInput = document.getElementById('editDueDateInput');
+    if (dueGroup) dueGroup.classList.toggle('hidden', isMaterial);
+    if (dueInput) dueInput.disabled = isMaterial;
+    const group = document.getElementById('editLatePolicyGroup');
+    const lateSelect = document.getElementById('editLatePolicySelect');
+    if (group) {
+        group.classList.toggle('hidden', isMaterial);
+    }
+    if (lateSelect) lateSelect.disabled = isMaterial;
     const qGroup = document.getElementById('editQuestionSettingsGroup');
     if (qGroup) {
         qGroup.classList.toggle('hidden', typeVal !== 'question');
@@ -1007,6 +1120,9 @@ function getFieldErrorAnchor(fieldEl) {
     if (customAnchorId) {
         const el = document.getElementById(customAnchorId);
         if (el) return el;
+    }
+    if (fieldEl.closest('.password-field-wrap')) {
+        return fieldEl.closest('.password-field-wrap');
     }
     if (fieldEl.closest('.cw-attach-group')) {
         return fieldEl.closest('.cw-attach-group');
@@ -1194,8 +1310,10 @@ function validateFormByRules(form) {
         const subject = form.querySelector('input[name="subject"]');
         const img = form.querySelector('input[name="classImageFile"]');
         const cleanName = name ? name.value.trim() : '';
-        if (cleanName.length < 2 || cleanName.length > 150) {
-            addErr(name, 'Class name must be between 2 and 150 characters.');
+        if (!cleanName) {
+            addErr(name, 'Class Name is required');
+        } else if (cleanName.length > 150) {
+            addErr(name, 'Class Name must be 150 characters or fewer.');
         }
         if (section && section.value.trim().length > 100) {
             addErr(section, 'Section must be 100 characters or fewer.');
@@ -1262,10 +1380,12 @@ function validateFormByRules(form) {
         } else if (titleVal.length > 200) {
             addErr(title, 'Title must be 200 characters or fewer.');
         }
-        if (marks && marks.value.trim() !== '') {
+        if (marks && !marks.disabled && cwType !== 'material' && marks.value.trim() !== '') {
             const num = Number(marks.value);
-            if (!Number.isFinite(num) || num < 0 || num > 10000) {
-                addErr(marks, 'Points must be a number between 0 and 10,000.');
+            if (!Number.isFinite(num) || num < 0) {
+                addErr(marks, 'Total marks must be 0 or greater.');
+            } else if (num > 100) {
+                addErr(marks, 'Total marks cannot exceed 100.');
             }
         }
         if (cwType === 'question' && qType && qType.value === 'multiple_choice') {
@@ -1352,6 +1472,17 @@ function handleFormFieldCorrection(form, el) {
         customId = 'passwordErrorMsg';
     }
     clearFieldError(el, customId);
+    if (el.name === 'totalMarks' && !el.disabled && (/\/classwork\/create$/.test(form.getAttribute('action') || '') || /\/classwork\/\d+\/edit$/.test(form.getAttribute('action') || ''))) {
+        const rawMarks = el.value.trim();
+        if (rawMarks !== '') {
+            const numMarks = Number(rawMarks);
+            if (!Number.isFinite(numMarks) || numMarks < 0) {
+                showFieldError(el, 'Total marks must be 0 or greater.');
+            } else if (numMarks > 100) {
+                showFieldError(el, 'Total marks cannot exceed 100.');
+            }
+        }
+    }
     if (form.id === 'profilePasswordForm') {
         ['currentPassword', 'newPassword', 'confirmPassword'].forEach(function(id) {
             const f = form.querySelector('#' + id);
@@ -1449,7 +1580,7 @@ function initAllFormValidation() {
 }
 
 window.addEventListener('pageshow', function() {
-    expandAllClassworkCards();
+    collapseAllClassworkCards();
     document.querySelectorAll('form[data-submitting="true"]').forEach(function(form) {
         form.dataset.submitting = 'false';
         form.querySelectorAll('button:disabled').forEach(function(btn) {
@@ -1461,9 +1592,67 @@ window.addEventListener('pageshow', function() {
     });
 });
 
+function buildEyeIconSvg(isVisible) {
+    if (isVisible) {
+        return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            + '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>'
+            + '<circle cx="12" cy="12" r="3"></circle>'
+            + '</svg>';
+    }
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>'
+        + '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>'
+        + '<line x1="1" y1="1" x2="23" y2="23"></line>'
+        + '<path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>'
+        + '</svg>';
+}
+
+function togglePasswordVisibility(input, btn) {
+    if (!input || !btn) return;
+    const willShow = input.type === 'password';
+    input.type = willShow ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(willShow));
+    btn.setAttribute('aria-label', willShow ? 'Hide password' : 'Show password');
+    btn.setAttribute('title', willShow ? 'Hide password' : 'Show password');
+    btn.innerHTML = buildEyeIconSvg(willShow);
+}
+
+function initPasswordToggles() {
+    const inputs = document.querySelectorAll('input[type="password"]');
+    inputs.forEach(function(input) {
+        if (!input.parentNode || input.dataset.pwdToggleBound === 'true') return;
+        input.dataset.pwdToggleBound = 'true';
+
+        let wrap = input.closest('.password-field-wrap');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.className = 'password-field-wrap';
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'password-toggle-btn';
+        btn.setAttribute('aria-label', 'Show password');
+        btn.setAttribute('title', 'Show password');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = buildEyeIconSvg(false);
+        btn.addEventListener('click', function() {
+            togglePasswordVisibility(input, btn);
+        });
+        wrap.appendChild(btn);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     formatIsoTimestamps();
-    expandAllClassworkCards();
+    collapseAllClassworkCards();
+    const editTypeSelect = document.querySelector('#editCwModal select[name="type"]');
+    if (editTypeSelect) {
+        onEditClassworkTypeChange(editTypeSelect.value);
+    }
+    initPasswordToggles();
     if (window.location.search && new URLSearchParams(window.location.search).get('edit') === 'true') {
         const editModal = document.getElementById('editCwModal');
         if (editModal) {

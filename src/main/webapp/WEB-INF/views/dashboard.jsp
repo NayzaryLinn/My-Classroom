@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>All Class - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -160,7 +160,7 @@
 									<div
 										class="course-card-banner ${c.classStatus == 'archived' ? 'banner-archived' : (isCourseTeacher ? 'banner-teaching' : 'banner-enrolled')}"
 										<c:if test="${not empty c.classImage}">
-                                         style="background-image: linear-gradient(rgba(78, 58, 54, 0.58), rgba(78, 58, 54, 0.72)), url('${pageContext.request.contextPath}${c.classImage}'); background-size: cover; background-position: center;"
+                                         style="background-image: linear-gradient(rgba(15, 23, 42, 0.56), rgba(15, 23, 42, 0.76)), url('${pageContext.request.contextPath}${c.classImage}'); background-size: cover; background-position: center;"
                                      </c:if>>
 										<div class="course-card-header-top">
 											<div>
@@ -251,6 +251,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_8"></script>
 </body>
 </html>

@@ -120,10 +120,6 @@ public class SubmissionServiceImpl implements SubmissionService {
 		String editDetails = buildEditDetails(commentChanged, addedFileNames, removedFileNames);
 
 		boolean isEditOnly = dto != null && "edit".equalsIgnoreCase(dto.getSubmitAction());
-		if (!isEditOnly && cw.getType() == ClassworkEntity.ClassworkType.question
-				&& submission.getFirstSubmittedAt() != null && !cw.isEditAnswerAllowed()) {
-			throw new IllegalStateException("Answer editing is disabled for this question.");
-		}
 		if (!isEditOnly) {
 			if (cw.getType() == ClassworkEntity.ClassworkType.question
 					&& "multiple_choice".equalsIgnoreCase(cw.getQuestionType())) {
@@ -228,9 +224,6 @@ public class SubmissionServiceImpl implements SubmissionService {
 		if (isLate && !cw.isLateSubmissionAllowed()) {
 			throw new IllegalStateException(
 					"Cannot unsubmit because the due date has passed and late submissions are not allowed.");
-		}
-		if (cw.getType() == ClassworkEntity.ClassworkType.question && !cw.isEditAnswerAllowed()) {
-			throw new IllegalStateException("Answer editing is disabled for this question.");
 		}
 
 		if (submission.getFirstSubmittedAt() == null && submission.getSubmittedAt() != null) {

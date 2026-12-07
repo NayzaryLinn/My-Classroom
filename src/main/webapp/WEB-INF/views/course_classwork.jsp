@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_4">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_11">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -156,8 +156,8 @@
 								<div class="cw-collapse-bar mb-12">
 									<button type="button" id="cwCollapseAllBtn"
 										class="cw-collapse-all-btn"
-										onclick="toggleAllClassworkCards(this)">&#9652;
-										Collapse all</button>
+										onclick="toggleAllClassworkCards(this)">&#9662;
+										Expand all</button>
 								</div>
 							</c:if>
 
@@ -166,9 +166,14 @@
 								<c:if test="${empty selectedTopicId || selectedTopicId == t.id}">
 									<section class="topic-section mb-24">
 										<div class="section-header-line topic-section-header">
-											<h3>
-												<c:out value="${empty t.name ? 'Untitled' : t.name}" />
-											</h3>
+											<button type="button" class="topic-collapse-btn"
+												onclick="toggleTopicSection(this)" aria-expanded="false"
+												title="Collapse or expand section">
+												<span class="cw-chevron" aria-hidden="true">&#9662;</span>
+												<h3>
+													<c:out value="${empty t.name ? 'Untitled' : t.name}" />
+												</h3>
+											</button>
 											<c:if test="${isTeacher}">
 												<form
 													action="${pageContext.request.contextPath}/courses/${course.id}/topics/${t.id}/delete"
@@ -180,18 +185,22 @@
 											</c:if>
 										</div>
 
-										<c:set var="topicItemCount" value="0" />
-										<c:forEach var="cw" items="${classworkList}">
-											<c:if test="${not empty cw.topic && cw.topic.id == t.id}">
-												<c:set var="topicItemCount" value="${topicItemCount + 1}" />
-												<c:set var="cwItem" value="${cw}" scope="request" />
-												<jsp:include page="fragments/classwork_card.jsp" />
-											</c:if>
-										</c:forEach>
+										<div class="cw-collapse-panel cw-topic-body is-collapsed">
+											<div class="cw-collapse-inner">
+												<c:set var="topicItemCount" value="0" />
+												<c:forEach var="cw" items="${classworkList}">
+													<c:if test="${not empty cw.topic && cw.topic.id == t.id}">
+														<c:set var="topicItemCount" value="${topicItemCount + 1}" />
+														<c:set var="cwItem" value="${cw}" scope="request" />
+														<jsp:include page="fragments/classwork_card.jsp" />
+													</c:if>
+												</c:forEach>
 
-										<c:if test="${topicItemCount == 0}">
-											<p class="muted small">No classwork under this topic yet.</p>
-										</c:if>
+												<c:if test="${topicItemCount == 0}">
+													<p class="muted small">No classwork under this topic yet.</p>
+												</c:if>
+											</div>
+										</div>
 									</section>
 								</c:if>
 							</c:forEach>
@@ -201,14 +210,23 @@
 								test="${hasUntopicClasswork && (empty selectedTopicId || selectedTopicId == -1)}">
 								<section class="topic-section mb-24">
 									<div class="section-header-line topic-section-header">
-										<h3>Untitled</h3>
+										<button type="button" class="topic-collapse-btn"
+											onclick="toggleTopicSection(this)" aria-expanded="false"
+											title="Collapse or expand section">
+											<span class="cw-chevron" aria-hidden="true">&#9662;</span>
+											<h3>Untitled</h3>
+										</button>
 									</div>
-									<c:forEach var="cw" items="${classworkList}">
-										<c:if test="${empty cw.topic}">
-											<c:set var="cwItem" value="${cw}" scope="request" />
-											<jsp:include page="fragments/classwork_card.jsp" />
-										</c:if>
-									</c:forEach>
+									<div class="cw-collapse-panel cw-topic-body is-collapsed">
+										<div class="cw-collapse-inner">
+											<c:forEach var="cw" items="${classworkList}">
+												<c:if test="${empty cw.topic}">
+													<c:set var="cwItem" value="${cw}" scope="request" />
+													<jsp:include page="fragments/classwork_card.jsp" />
+												</c:if>
+											</c:forEach>
+										</div>
+									</div>
 								</section>
 							</c:if>
 						</c:otherwise>
@@ -276,8 +294,8 @@
 							</select>
 						</div>
 						<div class="form-group">
-							<label>Total Marks / Points</label> <input type="number"
-								step="0.01" min="0" name="totalMarks" placeholder="100">
+							<label>Total Marks / Points (max 100)</label> <input type="number"
+								step="0.01" min="0" max="100" name="totalMarks" placeholder="100">
 						</div>
 					</div>
 					<div class="form-row-2">
@@ -378,9 +396,9 @@
 							</select>
 						</div>
 						<div class="form-group">
-							<label for="questionPointsInput">Total Marks / Points</label> <input
+							<label for="questionPointsInput">Total Marks / Points (max 100)</label> <input
 								type="number" id="questionPointsInput" step="0.01" min="0"
-								name="totalMarks" placeholder="100">
+								max="100" name="totalMarks" placeholder="100">
 						</div>
 					</div>
 					<div class="form-row-2">
@@ -526,6 +544,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_4"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_11"></script>
 </body>
 </html>
