@@ -50,6 +50,10 @@ public class SubmissionServiceImpl implements SubmissionService {
 				|| membership.getMemberRole() != CourseMemberEntity.MemberRole.student) {
 			throw new SecurityException("Only enrolled students can submit assignments.");
 		}
+		if (Boolean.TRUE.equals(membership.getIsMuted())) {
+			throw new SecurityException(
+					"You have been muted by your teacher and cannot submit or resubmit assignments.");
+		}
 
 		LocalDateTime now = LocalDateTime.now();
 		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
@@ -212,6 +216,9 @@ public class SubmissionServiceImpl implements SubmissionService {
 		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active
 				|| membership.getMemberRole() != CourseMemberEntity.MemberRole.student) {
 			throw new SecurityException("Only enrolled students can unsubmit assignments.");
+		}
+		if (Boolean.TRUE.equals(membership.getIsMuted())) {
+			throw new SecurityException("You have been muted by your teacher and cannot modify submissions.");
 		}
 
 		SubmissionEntity submission = submissionRepository.findByClassworkAndStudent(classworkId, student.getId());

@@ -207,7 +207,7 @@
 
 					<c:if test="${membership.isMuted}">
 						<div class="alert alert-error mb-20">You have been muted by
-							your teacher and cannot publish announcements or comments.</div>
+							your teacher and cannot submit assignments, publish announcements, or post comments.</div>
 					</c:if>
 
 					<c:choose>
@@ -404,6 +404,9 @@
 													</c:if>
 												</c:forEach>
 
+												<c:if test="${membership.isMuted}">
+													<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+												</c:if>
 												<c:if test="${!membership.isMuted}">
 													<form
 														action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
@@ -609,6 +612,9 @@
 															</c:if>
 														</c:forEach>
 
+														<c:if test="${membership.isMuted}">
+															<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+														</c:if>
 														<c:if test="${!membership.isMuted}">
 															<form
 																action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"

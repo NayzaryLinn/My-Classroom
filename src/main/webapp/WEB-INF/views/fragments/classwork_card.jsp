@@ -197,6 +197,9 @@
 							</c:forEach>
 						</div>
 					</c:if>
+					<c:if test="${membership.isMuted}">
+						<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+					</c:if>
 					<c:if test="${!membership.isMuted}">
 						<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
 							method="post" class="comment-form mt-8">

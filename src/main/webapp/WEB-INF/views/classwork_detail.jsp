@@ -539,6 +539,9 @@
 							</c:otherwise>
 						</c:choose>
 
+						<c:if test="${membership.isMuted}">
+							<p class="muted small mt-12">You are muted by your teacher and cannot post comments.</p>
+						</c:if>
 						<c:if test="${!membership.isMuted}">
 							<form
 								action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
@@ -629,6 +632,11 @@
 											</div>
 										</c:if>
 										<c:choose>
+											<c:when test="${membership.isMuted}">
+												<div class="alert alert-error mt-12">
+													You have been muted by your teacher and cannot resubmit or modify submissions in this class.
+												</div>
+											</c:when>
 											<c:when test="${isLocked}">
 												<div class="alert alert-error mt-12">
 													Due date has passed and late submissions are not allowed, so this submission is locked.
@@ -642,6 +650,17 @@
 												</button>
 											</c:otherwise>
 										</c:choose>
+									</c:when>
+									<c:when test="${membership.isMuted}">
+										<c:if test="${not empty mySubmission && not empty mySubmission.comment}">
+											<div class="submitted-note-box mt-12">
+												<div class="muted xsmall mb-4">Your saved draft / answer</div>
+												<p class="small pre-wrap"><c:out value="${mySubmission.comment}" /></p>
+											</div>
+										</c:if>
+										<div class="alert alert-error mt-12">
+											You have been muted by your teacher and cannot submit or resubmit work in this class.
+										</div>
 									</c:when>
 									<c:when test="${isLocked}">
 										<div class="alert alert-error mt-12">
@@ -745,7 +764,7 @@
 	</div>
 
 	<!-- Student Unsubmit Confirmation Modal -->
-	<c:if test="${!isTeacher && not empty mySubmission && mySubmission.status != 'draft' && !isLocked}">
+	<c:if test="${!isTeacher && !membership.isMuted && not empty mySubmission && mySubmission.status != 'draft' && !isLocked}">
 		<div id="unsubmitConfirmModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">

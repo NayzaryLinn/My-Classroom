@@ -144,6 +144,10 @@
 
 				<!-- Classwork Items Grouped by Topic (Latest Topics First) -->
 				<div class="classwork-main">
+					<c:if test="${membership.isMuted}">
+						<div class="alert alert-error mb-16">You have been muted by
+							your teacher and cannot submit assignments or post comments in this class.</div>
+					</c:if>
 					<c:choose>
 						<c:when test="${empty classworkList && empty topics}">
 							<div class="empty-state">
