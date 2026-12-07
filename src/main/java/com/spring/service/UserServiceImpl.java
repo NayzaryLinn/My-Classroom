@@ -4,6 +4,7 @@ import com.spring.dto.UserDTO;
 import com.spring.entity.PasswordResetTokenEntity;
 import com.spring.entity.UserEntity;
 import com.spring.repository.UserRepository;
+import com.spring.util.ValidationUtils;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,12 +27,26 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public UserEntity register(UserDTO dto) {
-		if (userRepository.findByEmail(dto.getEmail()) != null) {
+		if (dto == null || dto.getFullName() == null || dto.getFullName().trim().length() < 2
+				|| dto.getFullName().trim().length() > 100) {
+			throw new IllegalArgumentException("Full name must be between 2 and 100 characters.");
+		}
+		if (!ValidationUtils.isValidEmail(dto.getEmail())) {
+			throw new IllegalArgumentException("Please enter a valid email address.");
+		}
+		if (dto.getPassword() == null || dto.getPassword().length() < 6) {
+			throw new IllegalArgumentException("Password must be at least 6 characters long.");
+		}
+		if (!dto.getPassword().equals(dto.getConfirmPassword())) {
+			throw new IllegalArgumentException("Passwords do not match.");
+		}
+		String normalizedEmail = dto.getEmail().trim().toLowerCase();
+		if (userRepository.findByEmail(normalizedEmail) != null) {
 			throw new IllegalArgumentException("An account with this email already exists.");
 		}
 		UserEntity user = new UserEntity();
 		user.setFullName(dto.getFullName().trim());
-		user.setEmail(dto.getEmail().trim().toLowerCase());
+		user.setEmail(normalizedEmail);
 		user.setPassword(BCrypt.hashpw(dto.getPassword(), BCrypt.gensalt()));
 		user.setProfileImage(dto.getProfileImage());
 		userRepository.save(user);
@@ -41,9 +56,9 @@ public class UserServiceImpl implements UserService {
 	@Override
 	@Transactional(readOnly = true)
 	public UserEntity login(String email, String password) {
-		if (email == null || password == null)
+		if (!ValidationUtils.isValidEmail(email) || password == null || password.isBlank())
 			return null;
-		UserEntity user = userRepository.findByEmail(email);
+		UserEntity user = userRepository.findByEmail(email.trim().toLowerCase());
 		if (user != null && BCrypt.checkpw(password, user.getPassword())) {
 			return user;
 		}
@@ -116,7 +131,10 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public String generatePasswordResetCode(String email) {
-		UserEntity user = userRepository.findByEmail(email);
+		if (!ValidationUtils.isValidEmail(email)) {
+			throw new IllegalArgumentException("Please enter a valid email address.");
+		}
+		UserEntity user = userRepository.findByEmail(email.trim().toLowerCase());
 		if (user == null) {
 			throw new IllegalArgumentException("No account found with that email.");
 		}
@@ -133,7 +151,11 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public boolean resetPasswordWithCode(String email, String code, String newPassword) {
-		UserEntity user = userRepository.findByEmail(email);
+		if (!ValidationUtils.isValidEmail(email) || code == null || !code.trim().matches("\\d{6}")
+				|| newPassword == null || newPassword.length() < 6) {
+			return false;
+		}
+		UserEntity user = userRepository.findByEmail(email.trim().toLowerCase());
 		if (user == null)
 			return false;
 		PasswordResetTokenEntity token = userRepository.findLatestValidToken(user.getId());

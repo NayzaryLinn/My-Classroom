@@ -17,7 +17,7 @@
 		<jsp:include page="fragments/sidebar.jsp" />
 
 		<main class="dashboard-main">
-			<div class="container narrow" style="margin-top: 0;">
+			<div class="container narrow mt-0">
 				<c:if test="${not empty successMessage}">
 					<div class="alert alert-success">
 						<c:out value="${successMessage}" />
@@ -51,8 +51,14 @@
 							<c:forEach var="inv" items="${pendingInvitations}">
 								<div class="person-row">
 									<div>
-										<span><c:out value="${inv.invitedEmail}" /></span> <span
-											class="badge">${inv.invitedRole}</span>
+										<c:if test="${not empty inv.invitedUser}">
+											<strong><c:out value="${inv.invitedUser.fullName}" /></strong>
+										</c:if>
+										<span><c:out value="${inv.invitedEmail}" /></span>
+										<span class="badge ${inv.invitedRole == 'teacher' ? 'badge-assignment' : ''}">
+											${inv.invitedRole == 'teacher' ? 'Co-Teacher' : 'Student'}
+										</span>
+										<span class="muted xsmall">&bull; Sent <span class="js-dt-stream">${inv.invitedAt}</span></span>
 									</div>
 									<form
 										action="${pageContext.request.contextPath}/courses/${course.id}/invitations/${inv.id}/cancel"
@@ -91,9 +97,14 @@
 									</div>
 								</div>
 							</div>
-							<c:if test="${t.isOwner}">
-								<span class="badge">Owner</span>
-							</c:if>
+							<c:choose>
+								<c:when test="${t.isOwner}">
+									<span class="badge">Owner</span>
+								</c:when>
+								<c:otherwise>
+									<span class="badge badge-assignment">Co-Teacher</span>
+								</c:otherwise>
+							</c:choose>
 						</div>
 					</c:forEach>
 				</div>

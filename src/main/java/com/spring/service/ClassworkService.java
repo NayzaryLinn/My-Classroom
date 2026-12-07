@@ -23,6 +23,8 @@ public interface ClassworkService {
 
 	public void deleteClasswork(Integer id, UserEntity teacher);
 
+	void moveToTop(Integer id, UserEntity teacher);
+
 	ClassworkEntity findById(Integer id);
 
 	List<ClassworkEntity> getCourseClasswork(Integer courseId);
@@ -32,6 +34,8 @@ public interface ClassworkService {
 	List<ClassworkEntity> getClassworkWithFilesForCourses(List<Integer> courseIds);
 
 	List<ClassworkEntity> getReusableClassworkForTeacher(Integer currentCourseId, Integer teacherId);
+
+	List<ClassworkEntity> getReusableAttachmentsAndLessonsForTeacher(Integer teacherId);
 
 	ClassworkEntity reuseClasswork(Integer targetCourseId, Integer sourceClassworkId, Integer targetTopicId,
 			List<Integer> selectedFileIds, MultipartFile[] extraFiles, UserEntity teacher) throws IOException;

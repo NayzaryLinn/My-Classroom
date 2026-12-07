@@ -22,7 +22,7 @@
 					<a
 						href="${pageContext.request.contextPath}/calendar?month=${prevMonth}${not empty selectedCourseId ? '&courseId='.concat(selectedCourseId) : ''}"
 						class="btn btn-sm btn-outline">&larr; Prev</a>
-					<h2 style="min-width: 190px; text-align: center;">
+					<h2 class="calendar-month-title">
 						<c:out value="${monthLabel}" />
 					</h2>
 					<a
@@ -36,7 +36,7 @@
 					method="get" class="btn-group">
 					<input type="hidden" name="month" value="${currentMonth}">
 					<select name="courseId" onchange="this.form.submit()"
-						aria-label="Filter calendar by class" style="min-width: 220px;">
+						aria-label="Filter calendar by class" class="calendar-course-select">
 						<option value="">All Classes</option>
 						<c:forEach var="c" items="${activeCourses}">
 							<option value="${c.id}"
@@ -100,7 +100,7 @@
 													value="${cw.course.courseName}" /></span>
 										</div> <a
 										href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}?from=calendar"
-										class="fw-bold" style="display: block; margin-top: 4px;">
+										class="fw-bold calendar-agenda-link">
 											<c:out value="${cw.title}" />
 									</a>
 										<div class="muted xsmall">Due: <span class="js-dt">${cw.dueDate}</span></div>

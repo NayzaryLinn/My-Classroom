@@ -16,6 +16,8 @@ public interface AnnouncementService {
 
 	void deleteAnnouncement(Integer id, UserEntity currentUser);
 
+	void moveToTop(Integer id, UserEntity teacher);
+
 	AnnouncementEntity findById(Integer id);
 
 	List<AnnouncementEntity> getCourseAnnouncements(Integer courseId);

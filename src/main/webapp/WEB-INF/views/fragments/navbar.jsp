@@ -71,6 +71,75 @@
 			</div>
 		</c:if>
 
+		<!-- Invitation Notifications Bell -->
+		<div class="notif-menu-wrap">
+			<button type="button" class="icon-btn notif-bell-btn" id="notifMenuBtn"
+				onclick="toggleNotifMenu(event)" title="Notifications"
+				aria-label="Notifications" aria-expanded="false">
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+					stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+					stroke-linejoin="round" aria-hidden="true">
+					<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+					<path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+				</svg>
+				<c:if test="${not empty invitations}">
+					<span class="notif-count-badge">${invitations.size()}</span>
+				</c:if>
+			</button>
+			<div id="notifDropdownMenu" class="notif-dropdown hidden">
+				<div class="notif-dropdown-header">
+					<strong>Notifications</strong>
+					<c:if test="${not empty invitations}">
+						<span class="badge badge-xs">${invitations.size()}</span>
+					</c:if>
+				</div>
+				<c:choose>
+					<c:when test="${empty invitations}">
+						<p class="muted xsmall notif-empty">No pending invitations.</p>
+					</c:when>
+					<c:otherwise>
+						<div class="notif-list">
+							<c:forEach var="inv" items="${invitations}">
+								<div class="notif-item">
+									<div class="notif-item-top">
+										<span class="badge badge-xs ${inv.invitedRole == 'teacher' ? 'badge-assignment' : ''}">
+											${inv.invitedRole == 'teacher' ? 'Co-Teacher Invitation' : 'Student Invitation'}
+										</span>
+										<span class="muted xsmall js-dt-stream">${inv.invitedAt}</span>
+									</div>
+									<div class="notif-course-name">
+										<c:out value="${inv.course.courseName}" />
+									</div>
+									<c:if test="${not empty inv.course.section || not empty inv.course.subject}">
+										<div class="muted xsmall">
+											<c:out value="${inv.course.section}" />
+											<c:if test="${not empty inv.course.section && not empty inv.course.subject}"> &bull; </c:if>
+											<c:out value="${inv.course.subject}" />
+										</div>
+									</c:if>
+									<div class="muted xsmall mt-4">
+										Invited by <strong><c:out value="${inv.teacher.fullName}" /></strong>
+									</div>
+									<div class="notif-actions mt-8">
+										<form
+											action="${pageContext.request.contextPath}/invitations/${inv.id}/accept"
+											method="post">
+											<button type="submit" class="btn btn-xs btn-primary">Accept</button>
+										</form>
+										<form
+											action="${pageContext.request.contextPath}/invitations/${inv.id}/reject"
+											method="post">
+											<button type="submit" class="btn btn-xs btn-outline">Decline</button>
+										</form>
+									</div>
+								</div>
+							</c:forEach>
+						</div>
+					</c:otherwise>
+				</c:choose>
+			</div>
+		</div>
+
 		<a href="${pageContext.request.contextPath}/profile"
 			class="profile-pill" title="Profile Settings"> <c:choose>
 				<c:when test="${not empty sessionScope.loggedInUser.profileImage}">

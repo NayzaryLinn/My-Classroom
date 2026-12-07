@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 @Component
 public class EntityMapper {
@@ -65,6 +66,10 @@ public class EntityMapper {
 		dto.setDueDate(entity.getDueDate() != null ? entity.getDueDate().format(ISO_LOCAL_DATE_TIME) : "");
 		dto.setAllowLateSubmission(entity.isLateSubmissionAllowed());
 		dto.setTotalMarks(entity.getTotalMarks());
+		dto.setQuestionType(entity.getQuestionType());
+		dto.setQuestionOptionsList(entity.getOptionList());
+		dto.setAllowPeerReply(entity.isPeerReplyAllowed());
+		dto.setAllowEditAnswer(entity.isEditAnswerAllowed());
 		dto.setStatus(entity.getStatus().name());
 		return dto;
 	}
@@ -73,6 +78,10 @@ public class EntityMapper {
 		if (dateTimeStr == null || dateTimeStr.trim().isEmpty()) {
 			return null;
 		}
-		return LocalDateTime.parse(dateTimeStr.trim(), ISO_LOCAL_DATE_TIME);
+		try {
+			return LocalDateTime.parse(dateTimeStr.trim(), ISO_LOCAL_DATE_TIME);
+		} catch (DateTimeParseException ex) {
+			throw new IllegalArgumentException("Please enter a valid due date and time.");
+		}
 	}
 }

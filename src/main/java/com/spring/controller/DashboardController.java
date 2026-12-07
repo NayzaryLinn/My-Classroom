@@ -2,6 +2,8 @@ package com.spring.controller;
 
 import com.spring.dto.CourseDTO;
 import com.spring.entity.CourseEntity;
+import com.spring.entity.CourseMemberEntity;
+import com.spring.entity.InvitationEntity;
 import com.spring.entity.UserEntity;
 import com.spring.service.CourseService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.ArrayList;
+import java.util.List;
 
 @Controller
 public class DashboardController {
@@ -23,10 +27,16 @@ public class DashboardController {
 	public String dashboard(@RequestParam(value = "filter", defaultValue = "all") String filter, HttpSession session,
 			Model model) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		List<CourseEntity> activeCourses = courseService.getActiveCourses(user.getId());
+		List<CourseEntity> archivedCourses = courseService.getArchivedCourses(user.getId());
+		List<CourseEntity> allCourses = new ArrayList<>(activeCourses);
+		allCourses.addAll(archivedCourses);
+
 		model.addAttribute("activeNav", "home");
-		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
-		model.addAttribute("archivedCourses", courseService.getArchivedCourses(user.getId()));
+		model.addAttribute("activeCourses", activeCourses);
+		model.addAttribute("archivedCourses", archivedCourses);
 		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
+		model.addAttribute("courseTeachersMap", courseService.getCourseTeachersDisplayMap(allCourses));
 		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
 		model.addAttribute("courseDTO", new CourseDTO());
 		model.addAttribute("filterMode", filter);
@@ -139,8 +149,16 @@ public class DashboardController {
 			RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		try {
-			courseService.acceptInvitation(id, user);
-			redirectAttributes.addFlashAttribute("successMessage", "Invitation accepted!");
+			InvitationEntity accepted = courseService.acceptInvitation(id, user);
+			if (accepted.getInvitedRole() == CourseMemberEntity.MemberRole.teacher) {
+				redirectAttributes.addFlashAttribute("successMessage",
+						"Co-Teacher invitation accepted! You now have Teacher access to '"
+								+ accepted.getCourse().getCourseName() + "'.");
+				return "redirect:/courses/" + accepted.getCourse().getId() + "/people";
+			}
+			redirectAttributes.addFlashAttribute("successMessage",
+					"Invitation accepted! Joined '" + accepted.getCourse().getCourseName() + "'.");
+			return "redirect:/courses/" + accepted.getCourse().getId() + "/stream";
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
 		}
@@ -148,11 +166,15 @@ public class DashboardController {
 	}
 
 	@PostMapping("/invitations/{id}/reject")
-	public String rejectInvitation(@PathVariable("id") Integer id, HttpSession session,
+	public String rejectInvitation(@PathVariable("id") Integer id,
+			@RequestParam(value = "redirectUrl", required = false) String redirectUrl, HttpSession session,
 			RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		courseService.rejectInvitation(id, user);
 		redirectAttributes.addFlashAttribute("successMessage", "Invitation declined.");
+		if (redirectUrl != null && redirectUrl.startsWith("/")) {
+			return "redirect:" + redirectUrl;
+		}
 		return "redirect:/dashboard";
 	}
 }

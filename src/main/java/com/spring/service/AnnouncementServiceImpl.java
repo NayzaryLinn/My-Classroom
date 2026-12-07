@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +44,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		}
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		validateAnnouncementFields(dto);
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 		AnnouncementEntity announcement = new AnnouncementEntity();
 		announcement.setCourse(course);
@@ -71,6 +73,18 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		return announcement;
 	}
 
+	private void validateAnnouncementFields(AnnouncementDTO dto) {
+		if (dto == null || dto.getContent() == null || dto.getContent().isBlank()) {
+			throw new IllegalArgumentException("Announcement content is required.");
+		}
+		if (dto.getTitle() != null && dto.getTitle().trim().length() > 200) {
+			throw new IllegalArgumentException("Announcement title must be 200 characters or fewer.");
+		}
+		if (dto.getContent().trim().length() > 5000) {
+			throw new IllegalArgumentException("Announcement content must be 5,000 characters or fewer.");
+		}
+	}
+
 	private void applyVisibility(AnnouncementEntity announcement, AnnouncementDTO dto, boolean isTeacher) {
 		if (!isTeacher || !"selected".equalsIgnoreCase(dto.getVisibility())) {
 			announcement.setRestricted(false);
@@ -86,6 +100,9 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 					allowed.add(uid);
 				}
 			}
+		}
+		if (allowed.isEmpty()) {
+			throw new IllegalArgumentException("Please select at least one member for a restricted announcement.");
 		}
 		announcement.setRestricted(true);
 		announcement.getAllowedUserIds().clear();
@@ -107,9 +124,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (!isAuthor && !isTeacher) {
 			throw new SecurityException("Not authorized to edit this announcement.");
 		}
-		if (dto.getContent() == null || dto.getContent().isBlank()) {
-			throw new IllegalArgumentException("Announcement content is required.");
-		}
+		validateAnnouncementFields(dto);
 		announcement.setTitle(
 				dto.getTitle() != null && !dto.getTitle().isBlank() ? dto.getTitle().trim() : "Class Announcement");
 		announcement.setContent(dto.getContent().trim());
@@ -136,6 +151,22 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 			throw new SecurityException("Not authorized to delete this announcement.");
 		}
 		announcementRepository.delete(announcement);
+	}
+
+	@Override
+	public void moveToTop(Integer id, UserEntity teacher) {
+		AnnouncementEntity announcement = announcementRepository.findById(id);
+		if (announcement == null) {
+			throw new IllegalArgumentException("Announcement not found.");
+		}
+		CourseMemberEntity membership = courseRepository.findMember(announcement.getCourse().getId(),
+				teacher.getId());
+		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active
+				|| membership.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
+			throw new SecurityException("Only course teachers can reorder stream posts.");
+		}
+		announcement.setStreamPinnedAt(LocalDateTime.now());
+		announcementRepository.update(announcement);
 	}
 
 	@Override

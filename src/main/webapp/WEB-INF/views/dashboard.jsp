@@ -73,11 +73,21 @@
 						<c:forEach var="inv" items="${invitations}">
 							<div class="invite-row">
 								<div>
-									<strong><c:out value="${inv.course.courseName}" /></strong> <span
-										class="badge">${inv.invitedRole}</span>
-									<div class="muted small">
-										Invited by
-										<c:out value="${inv.teacher.fullName}" />
+									<strong><c:out value="${inv.course.courseName}" /></strong>
+									<span class="badge ${inv.invitedRole == 'teacher' ? 'badge-assignment' : ''}">
+										${inv.invitedRole == 'teacher' ? 'Co-Teacher Invitation' : 'Student Invitation'}
+									</span>
+									<c:if test="${not empty inv.course.section || not empty inv.course.subject}">
+										<div class="muted xsmall mt-4">
+											<c:out value="${inv.course.section}" />
+											<c:if test="${not empty inv.course.section && not empty inv.course.subject}"> &bull; </c:if>
+											<c:out value="${inv.course.subject}" />
+										</div>
+									</c:if>
+									<div class="muted small mt-4">
+										Invited by <strong><c:out value="${inv.teacher.fullName}" /></strong>
+										(<c:out value="${inv.teacher.email}" />)
+										&bull; <span class="js-dt">${inv.invitedAt}</span>
 									</div>
 								</div>
 								<div class="btn-group">
@@ -182,9 +192,18 @@
 												</c:otherwise>
 											</c:choose>
 										</div>
+										<c:set var="teachersDisplay" value="${courseTeachersMap[c.id]}" />
 										<div class="course-card-teacher">
-											Teacher:
-											<c:out value="${c.createdBy.fullName}" />
+											<c:choose>
+												<c:when test="${not empty teachersDisplay}">
+													Teacher<c:if test="${teachersDisplay.contains(',')}">s</c:if>:
+													<c:out value="${teachersDisplay}" />
+												</c:when>
+												<c:otherwise>
+													Teacher:
+													<c:out value="${c.createdBy.fullName}" />
+												</c:otherwise>
+											</c:choose>
 										</div>
 									</div>
 

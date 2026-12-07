@@ -41,6 +41,9 @@ public class AnnouncementEntity {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
+	@Column(name = "stream_pinned_at")
+	private LocalDateTime streamPinnedAt;
+
 	@Column(name = "is_restricted", nullable = false, columnDefinition = "TINYINT(1) NOT NULL DEFAULT 0")
 	private Boolean restricted = false;
 

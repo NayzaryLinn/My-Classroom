@@ -120,6 +120,23 @@ public class SubmissionServiceImpl implements SubmissionService {
 		String editDetails = buildEditDetails(commentChanged, addedFileNames, removedFileNames);
 
 		boolean isEditOnly = dto != null && "edit".equalsIgnoreCase(dto.getSubmitAction());
+		if (!isEditOnly && cw.getType() == ClassworkEntity.ClassworkType.question
+				&& submission.getFirstSubmittedAt() != null && !cw.isEditAnswerAllowed()) {
+			throw new IllegalStateException("Answer editing is disabled for this question.");
+		}
+		if (!isEditOnly) {
+			if (cw.getType() == ClassworkEntity.ClassworkType.question
+					&& "multiple_choice".equalsIgnoreCase(cw.getQuestionType())) {
+				if (nextComment.isEmpty()) {
+					throw new IllegalArgumentException("Please select an answer option before submitting.");
+				}
+			} else if (nextComment.isEmpty() && submission.getFiles().isEmpty()) {
+				throw new IllegalArgumentException(
+						cw.getType() == ClassworkEntity.ClassworkType.question
+								? "Please enter an answer or attach at least one file before submitting."
+								: "Please attach at least one file or enter a note before turning in.");
+			}
+		}
 		if (isEditOnly) {
 			submission.setLastEditedAt(now);
 			recordHistory(submission, SubmissionHistoryEntity.ActionType.edited, now, isLate,
@@ -212,6 +229,9 @@ public class SubmissionServiceImpl implements SubmissionService {
 			throw new IllegalStateException(
 					"Cannot unsubmit because the due date has passed and late submissions are not allowed.");
 		}
+		if (cw.getType() == ClassworkEntity.ClassworkType.question && !cw.isEditAnswerAllowed()) {
+			throw new IllegalStateException("Answer editing is disabled for this question.");
+		}
 
 		if (submission.getFirstSubmittedAt() == null && submission.getSubmittedAt() != null) {
 			submission.setFirstSubmittedAt(submission.getSubmittedAt());
@@ -250,6 +270,11 @@ public class SubmissionServiceImpl implements SubmissionService {
 		}
 		if (dto.getMarks() == null || dto.getMarks().compareTo(BigDecimal.ZERO) < 0) {
 			throw new IllegalArgumentException("Marks must be 0 or greater.");
+		}
+		if (submission.getClasswork().getTotalMarks() != null
+				&& dto.getMarks().compareTo(submission.getClasswork().getTotalMarks()) > 0) {
+			throw new IllegalArgumentException("Marks cannot exceed total points ("
+					+ submission.getClasswork().getTotalMarks().stripTrailingZeros().toPlainString() + ").");
 		}
 
 		submission.setMarks(dto.getMarks());

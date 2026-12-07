@@ -14,7 +14,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -70,7 +73,38 @@ public class ClassworkController {
 		if (isTeacher) {
 			List<ClassworkEntity> reusableClasswork = classworkService.getReusableClassworkForTeacher(courseId,
 					user.getId());
+			List<ClassworkEntity> reusableAttachItems = classworkService
+					.getReusableAttachmentsAndLessonsForTeacher(user.getId());
 			model.addAttribute("reusableClasswork", reusableClasswork);
+			model.addAttribute("reusableAttachItems", reusableAttachItems);
+			model.addAttribute("reusableCourseGroups",
+					buildReusableCourseGroups(courseId, user.getId(), reusableAttachItems));
+
+			int totalStudents = (int) courseService.getCourseMembers(courseId).stream()
+					.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.student)
+					.count();
+			List<SubmissionEntity> courseSubs = submissionService
+					.getSubmissionsForCoursesWithFiles(Collections.singletonList(courseId));
+			Map<Integer, int[]> cwCounts = new HashMap<>();
+			for (SubmissionEntity sub : courseSubs) {
+				if (sub.getClasswork() == null || sub.getStatus() == SubmissionEntity.SubmissionStatus.draft) {
+					continue;
+				}
+				int[] arr = cwCounts.computeIfAbsent(sub.getClasswork().getId(), k -> new int[2]);
+				arr[1]++; // total submitted (ungraded + graded)
+				if (sub.getStatus() == SubmissionEntity.SubmissionStatus.submitted
+						|| sub.getStatus() == SubmissionEntity.SubmissionStatus.late) {
+					arr[0]++; // to review
+				}
+			}
+			Map<Integer, ClassworkStats> cwStatsMap = new HashMap<>();
+			for (ClassworkEntity cw : classworkList) {
+				int[] arr = cwCounts.getOrDefault(cw.getId(), new int[2]);
+				int toReview = arr[0];
+				int assigned = Math.max(0, totalStudents - arr[1]);
+				cwStatsMap.put(cw.getId(), new ClassworkStats(toReview, assigned));
+			}
+			model.addAttribute("cwStatsMap", cwStatsMap);
 		}
 		return "course_classwork";
 	}
@@ -261,13 +295,17 @@ public class ClassworkController {
 
 	@PostMapping("/classwork/{id}/delete")
 	public String deleteClasswork(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
-			HttpSession session, RedirectAttributes redirectAttributes) {
+			@RequestParam(value = "redirectUrl", required = false) String redirectUrl, HttpSession session,
+			RedirectAttributes redirectAttributes) {
 		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
 		try {
 			classworkService.deleteClasswork(id, user);
 			redirectAttributes.addFlashAttribute("successMessage", "Classwork deleted.");
 		} catch (Exception e) {
 			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		if (redirectUrl != null && redirectUrl.startsWith("/courses/" + courseId)) {
+			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/classwork";
 	}
@@ -325,5 +363,105 @@ public class ClassworkController {
 			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/classwork/" + id + "?view=work";
+	}
+
+	private List<CourseReuseGroup> buildReusableCourseGroups(Integer currentCourseId, Integer teacherId,
+			List<ClassworkEntity> attachItems) {
+		Map<Integer, String> roleMap = courseService.getUserCourseRoleMap(teacherId);
+		List<CourseEntity> orderedCourses = new ArrayList<>();
+		for (CourseEntity c : courseService.getActiveCourses(teacherId)) {
+			if ("teacher".equals(roleMap.get(c.getId())) && !c.getId().equals(currentCourseId)) {
+				orderedCourses.add(c);
+			}
+		}
+		for (CourseEntity c : courseService.getArchivedCourses(teacherId)) {
+			if ("teacher".equals(roleMap.get(c.getId())) && !c.getId().equals(currentCourseId)) {
+				orderedCourses.add(c);
+			}
+		}
+		for (CourseEntity c : courseService.getActiveCourses(teacherId)) {
+			if ("teacher".equals(roleMap.get(c.getId())) && c.getId().equals(currentCourseId)) {
+				orderedCourses.add(c);
+			}
+		}
+
+		Map<Integer, List<ClassworkEntity>> itemsByCourse = new LinkedHashMap<>();
+		for (ClassworkEntity cw : attachItems) {
+			if (cw.getCourse() != null && cw.getCourse().getId() != null) {
+				itemsByCourse.computeIfAbsent(cw.getCourse().getId(), k -> new ArrayList<>()).add(cw);
+			}
+		}
+
+		List<CourseReuseGroup> groups = new ArrayList<>();
+		for (CourseEntity c : orderedCourses) {
+			List<ClassworkEntity> posts = itemsByCourse.getOrDefault(c.getId(), Collections.emptyList());
+			int totalFiles = 0;
+			int totalLessons = 0;
+			for (ClassworkEntity cw : posts) {
+				if (cw.getFiles() != null) {
+					totalFiles += cw.getFiles().size();
+				}
+				if (cw.getType() == ClassworkEntity.ClassworkType.material) {
+					totalLessons++;
+				}
+			}
+			groups.add(new CourseReuseGroup(c, posts, totalFiles, totalLessons, c.getId().equals(currentCourseId)));
+		}
+		return groups;
+	}
+
+	public static class CourseReuseGroup {
+		private final CourseEntity course;
+		private final List<ClassworkEntity> items;
+		private final int fileCount;
+		private final int lessonCount;
+		private final boolean currentCourse;
+
+		public CourseReuseGroup(CourseEntity course, List<ClassworkEntity> items, int fileCount, int lessonCount,
+				boolean currentCourse) {
+			this.course = course;
+			this.items = items;
+			this.fileCount = fileCount;
+			this.lessonCount = lessonCount;
+			this.currentCourse = currentCourse;
+		}
+
+		public CourseEntity getCourse() {
+			return course;
+		}
+
+		public List<ClassworkEntity> getItems() {
+			return items;
+		}
+
+		public int getFileCount() {
+			return fileCount;
+		}
+
+		public int getLessonCount() {
+			return lessonCount;
+		}
+
+		public boolean isCurrentCourse() {
+			return currentCourse;
+		}
+	}
+
+	public static class ClassworkStats {
+		private final int toReview;
+		private final int assigned;
+
+		public ClassworkStats(int toReview, int assigned) {
+			this.toReview = toReview;
+			this.assigned = assigned;
+		}
+
+		public int getToReview() {
+			return toReview;
+		}
+
+		public int getAssigned() {
+			return assigned;
+		}
 	}
 }

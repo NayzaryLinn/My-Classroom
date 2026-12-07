@@ -46,9 +46,13 @@ public interface CourseService {
 
 	List<InvitationEntity> getPendingInvitationsForCourse(Integer courseId);
 
-	void acceptInvitation(Integer invitationId, UserEntity user);
+	InvitationEntity acceptInvitation(Integer invitationId, UserEntity user);
 
 	void rejectInvitation(Integer invitationId, UserEntity user);
+
+	Map<Integer, String> getCourseTeachersDisplayMap(List<CourseEntity> courses);
+
+	String getCourseTeachersDisplay(Integer courseId);
 
 	void cancelInvitation(Integer invitationId, UserEntity teacher);
 

@@ -153,8 +153,10 @@
 															<input type="hidden" name="redirectUrl"
 																value="/courses/${course.id}/grades?sort=${sortMode}">
 															<input type="hidden" name="status" value="graded">
-															<input type="number" step="0.01" min="0" name="marks"
-																value="${cellSub.marks}" class="grades-mark-input"
+															<input type="number" step="0.01" min="0"
+																<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
+																name="marks" value="${cellSub.marks}"
+																class="grades-mark-input"
 																placeholder="—" required>
 															<c:if test="${not empty cw.totalMarks}">
 																<span class="muted xsmall">/ ${cw.totalMarks}</span>

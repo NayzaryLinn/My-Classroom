@@ -4,6 +4,7 @@ import com.spring.dto.UserDTO;
 import com.spring.entity.UserEntity;
 import com.spring.service.CourseService;
 import com.spring.service.UserService;
+import com.spring.util.ValidationUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -38,7 +39,11 @@ public class AuthController {
 	@PostMapping("/login")
 	public String processLogin(@RequestParam("email") String email, @RequestParam("password") String password,
 			HttpSession session, RedirectAttributes redirectAttributes) {
-		UserEntity user = userService.login(email, password);
+		if (!ValidationUtils.isValidEmail(email) || password == null || password.isBlank()) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Please enter a valid email address and password.");
+			return "redirect:/login";
+		}
+		UserEntity user = userService.login(email.trim().toLowerCase(), password);
 		if (user == null) {
 			redirectAttributes.addFlashAttribute("errorMessage", "Invalid email or password.");
 			return "redirect:/login";
@@ -55,11 +60,17 @@ public class AuthController {
 
 	@PostMapping("/register")
 	public String processRegister(@ModelAttribute("userDTO") UserDTO userDTO, RedirectAttributes redirectAttributes) {
-		if (userDTO.getFullName() == null || userDTO.getFullName().isBlank() || userDTO.getEmail() == null
-				|| userDTO.getEmail().isBlank() || userDTO.getPassword() == null
-				|| userDTO.getPassword().length() < 6) {
-			redirectAttributes.addFlashAttribute("errorMessage",
-					"Please fill all required fields (password min 6 chars).");
+		if (userDTO.getFullName() == null || userDTO.getFullName().trim().length() < 2
+				|| userDTO.getFullName().trim().length() > 100) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Full name must be between 2 and 100 characters.");
+			return "redirect:/register";
+		}
+		if (!ValidationUtils.isValidEmail(userDTO.getEmail())) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Please enter a valid email address.");
+			return "redirect:/register";
+		}
+		if (userDTO.getPassword() == null || userDTO.getPassword().length() < 6) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Password must be at least 6 characters.");
 			return "redirect:/register";
 		}
 		if (!userDTO.getPassword().equals(userDTO.getConfirmPassword())) {
@@ -133,9 +144,13 @@ public class AuthController {
 
 	@PostMapping("/forgot-password")
 	public String requestResetCode(@RequestParam("email") String email, RedirectAttributes redirectAttributes) {
+		if (!ValidationUtils.isValidEmail(email)) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Please enter a valid email address.");
+			return "redirect:/forgot-password";
+		}
 		try {
-			String code = userService.generatePasswordResetCode(email);
-			redirectAttributes.addFlashAttribute("resetEmail", email);
+			String code = userService.generatePasswordResetCode(email.trim().toLowerCase());
+			redirectAttributes.addFlashAttribute("resetEmail", email.trim().toLowerCase());
 			redirectAttributes.addFlashAttribute("successMessage",
 					"Verification code generated (Demo Dev Code: " + code + "). Valid for 15 minutes.");
 		} catch (IllegalArgumentException e) {
@@ -147,7 +162,17 @@ public class AuthController {
 	@PostMapping("/reset-password")
 	public String resetPassword(@RequestParam("email") String email, @RequestParam("code") String code,
 			@RequestParam("newPassword") String newPassword, RedirectAttributes redirectAttributes) {
+		if (!ValidationUtils.isValidEmail(email)) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Please enter a valid email address.");
+			return "redirect:/forgot-password";
+		}
+		if (code == null || !code.trim().matches("\\d{6}")) {
+			redirectAttributes.addFlashAttribute("resetEmail", email.trim().toLowerCase());
+			redirectAttributes.addFlashAttribute("errorMessage", "Verification code must be 6 digits.");
+			return "redirect:/forgot-password";
+		}
 		if (newPassword == null || newPassword.length() < 6) {
+			redirectAttributes.addFlashAttribute("resetEmail", email.trim().toLowerCase());
 			redirectAttributes.addFlashAttribute("errorMessage", "New password must be at least 6 characters.");
 			return "redirect:/forgot-password";
 		}

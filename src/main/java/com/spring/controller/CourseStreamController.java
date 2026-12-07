@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -64,10 +65,31 @@ public class CourseStreamController {
 				.filter(c -> c.getTargetType() != CommentEntity.TargetType.announcement
 						|| (c.getTargetId() != null && visibleAnnouncementIds.contains(c.getTargetId())))
 				.collect(Collectors.toList());
+		List<ClassworkEntity> allCourseClasswork = classworkService.getCourseClasswork(courseId).stream()
+				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
+				.collect(Collectors.toList());
+
+		List<StreamFeedItem> streamFeed = new ArrayList<>();
+		for (AnnouncementEntity ann : announcements) {
+			streamFeed.add(new StreamFeedItem(ann, null));
+		}
+		for (ClassworkEntity cw : allCourseClasswork) {
+			streamFeed.add(new StreamFeedItem(null, cw));
+		}
+		streamFeed.sort((a, b) -> {
+			LocalDateTime ta = a.getStreamSortAt();
+			LocalDateTime tb = b.getStreamSortAt();
+			int cmp = (tb != null && ta != null) ? tb.compareTo(ta) : 0;
+			if (cmp != 0) {
+				return cmp;
+			}
+			return Integer.compare(b.getSortId(), a.getSortId());
+		});
+
 		LocalDateTime now = LocalDateTime.now();
 		List<ClassworkEntity> upcomingClasswork;
 		if (isTeacher) {
-			upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
+			upcomingClasswork = allCourseClasswork.stream()
 					.filter(cw -> cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
 					.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
 					.collect(Collectors.toList());
@@ -79,7 +101,7 @@ public class CourseStreamController {
 					submissionMap.put(sub.getClasswork().getId(), sub);
 				}
 			}
-			upcomingClasswork = classworkService.getCourseClasswork(courseId).stream()
+			upcomingClasswork = allCourseClasswork.stream()
 					.filter(cw -> cw.getStatus() == ClassworkEntity.ClassworkStatus.published
 							&& cw.getType() == ClassworkEntity.ClassworkType.assignment
 							&& cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
@@ -102,6 +124,7 @@ public class CourseStreamController {
 		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
 		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
 		model.addAttribute("announcements", announcements);
+		model.addAttribute("streamFeed", streamFeed);
 		model.addAttribute("allComments", allComments);
 		model.addAttribute("upcomingClasswork", upcomingClasswork);
 		return "course_stream";
@@ -177,6 +200,32 @@ public class CourseStreamController {
 		return "redirect:/courses/" + courseId + "/stream";
 	}
 
+	@PostMapping("/announcements/{id}/move-to-top")
+	public String moveAnnouncementToTop(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			announcementService.moveToTop(id, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Post moved to top of stream.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	@PostMapping("/classwork/{id}/move-to-top")
+	public String moveClassworkToTop(@PathVariable("courseId") Integer courseId, @PathVariable("id") Integer id,
+			HttpSession session, RedirectAttributes redirectAttributes) {
+		UserEntity user = (UserEntity) session.getAttribute("loggedInUser");
+		try {
+			classworkService.moveToTop(id, user);
+			redirectAttributes.addFlashAttribute("successMessage", "Post moved to top of stream.");
+		} catch (Exception e) {
+			redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+		}
+		return "redirect:/courses/" + courseId + "/stream";
+	}
+
 	@PostMapping("/comments/add")
 	public String addComment(@PathVariable("courseId") Integer courseId, @ModelAttribute CommentDTO dto,
 			@RequestParam(value = "redirectUrl", required = false) String redirectUrl, HttpSession session,
@@ -211,5 +260,57 @@ public class CourseStreamController {
 			return "redirect:" + redirectUrl;
 		}
 		return "redirect:/courses/" + courseId + "/stream";
+	}
+
+	public static class StreamFeedItem {
+		private final AnnouncementEntity announcement;
+		private final ClassworkEntity classwork;
+
+		public StreamFeedItem(AnnouncementEntity announcement, ClassworkEntity classwork) {
+			this.announcement = announcement;
+			this.classwork = classwork;
+		}
+
+		public boolean isAnnouncementItem() {
+			return announcement != null;
+		}
+
+		public boolean isClassworkItem() {
+			return classwork != null;
+		}
+
+		public AnnouncementEntity getAnnouncement() {
+			return announcement;
+		}
+
+		public ClassworkEntity getClasswork() {
+			return classwork;
+		}
+
+		public LocalDateTime getStreamSortAt() {
+			if (announcement != null) {
+				return announcement.getStreamPinnedAt() != null ? announcement.getStreamPinnedAt()
+						: announcement.getCreatedAt();
+			}
+			if (classwork != null) {
+				return classwork.getStreamPinnedAt() != null ? classwork.getStreamPinnedAt()
+						: classwork.getCreatedAt();
+			}
+			return null;
+		}
+
+		public LocalDateTime getCreatedAt() {
+			if (announcement != null) {
+				return announcement.getCreatedAt();
+			}
+			return classwork != null ? classwork.getCreatedAt() : null;
+		}
+
+		public int getSortId() {
+			if (announcement != null && announcement.getId() != null) {
+				return announcement.getId();
+			}
+			return (classwork != null && classwork.getId() != null) ? classwork.getId() : 0;
+		}
 	}
 }

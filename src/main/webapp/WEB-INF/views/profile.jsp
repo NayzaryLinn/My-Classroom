@@ -17,7 +17,7 @@
 		<jsp:include page="fragments/sidebar.jsp" />
 
 		<main class="dashboard-main">
-			<div class="container narrow" style="margin-top: 0;">
+			<div class="container narrow mt-0">
 				<c:if test="${not empty successMessage}">
 					<div class="alert alert-success">
 						<c:out value="${successMessage}" />
@@ -128,7 +128,7 @@
 						</form>
 					</div>
 
-					<hr class="divider" style="margin: 0;">
+					<hr class="divider divider-flush">
 
 					<!-- Row 2: Password & Security -->
 					<button type="button" id="passwordSecurityBtn" class="profile-menu-row"

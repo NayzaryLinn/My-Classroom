@@ -17,7 +17,7 @@
 		<jsp:include page="fragments/sidebar.jsp" />
 
 		<main class="dashboard-main">
-			<div class="container narrow" style="margin-top: 0;">
+			<div class="container narrow mt-0">
 				<c:if test="${not empty successMessage}">
 					<div class="alert alert-success">
 						<c:out value="${successMessage}" />
@@ -123,7 +123,7 @@
 							<div class="attachment-list mt-12">
 								<c:forEach var="f" items="${selectedTodo.classwork.files}">
 									<a href="${pageContext.request.contextPath}${f.fileUrl}"
-										target="_blank" class="attachment-chip"> &#128206; <c:out
+										target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 											value="${f.fileName}" />
 									</a>
 								</c:forEach>

@@ -9,6 +9,7 @@ import com.spring.entity.UserEntity;
 import com.spring.mapper.EntityMapper;
 import com.spring.repository.CourseRepository;
 import com.spring.repository.UserRepository;
+import com.spring.util.ValidationUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -61,14 +63,35 @@ public class CourseServiceImpl implements CourseService {
 		if (contentType == null || !contentType.startsWith("image/")) {
 			throw new IllegalArgumentException("Class image must be a valid image file (PNG, JPG, GIF, or WebP).");
 		}
+		if (file.getSize() > 5 * 1024 * 1024) {
+			throw new IllegalArgumentException("Class image must be smaller than 5 MB.");
+		}
 		FileStorageHelper.StoredFile stored = fileStorageHelper.storeFile(file, "courses");
 		return stored != null ? stored.fileUrl : null;
+	}
+
+	private void validateCourseFields(CourseDTO dto) {
+		if (dto == null || dto.getCourseName() == null || dto.getCourseName().trim().length() < 2
+				|| dto.getCourseName().trim().length() > 150) {
+			throw new IllegalArgumentException("Class name must be between 2 and 150 characters.");
+		}
+		if (dto.getSection() != null && dto.getSection().trim().length() > 100) {
+			throw new IllegalArgumentException("Section must be 100 characters or fewer.");
+		}
+		if (dto.getSubject() != null && dto.getSubject().trim().length() > 100) {
+			throw new IllegalArgumentException("Subject must be 100 characters or fewer.");
+		}
 	}
 
 	@Override
 	public CourseEntity createCourse(CourseDTO dto, MultipartFile classImageFile, UserEntity creator)
 			throws IOException {
+		validateCourseFields(dto);
 		CourseEntity course = entityMapper.toCourseEntity(dto);
+		course.setCourseName(dto.getCourseName().trim());
+		course.setSection(ValidationUtils.trimToNull(dto.getSection()));
+		course.setSubject(ValidationUtils.trimToNull(dto.getSubject()));
+		course.setDescription(ValidationUtils.trimToNull(dto.getDescription()));
 		course.setCourseCode(generateUniqueCourseCode());
 		course.setCodeEnabled(true);
 		course.setClassStatus(CourseEntity.ClassStatus.active);
@@ -100,11 +123,12 @@ public class CourseServiceImpl implements CourseService {
 		if (member == null || member.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only course teachers can update course details.");
 		}
+		validateCourseFields(dto);
 		CourseEntity course = courseRepository.findById(courseId);
 		course.setCourseName(dto.getCourseName().trim());
-		course.setSection(dto.getSection());
-		course.setSubject(dto.getSubject());
-		course.setDescription(dto.getDescription());
+		course.setSection(ValidationUtils.trimToNull(dto.getSection()));
+		course.setSubject(ValidationUtils.trimToNull(dto.getSubject()));
+		course.setDescription(ValidationUtils.trimToNull(dto.getDescription()));
 
 		String uploadedImageUrl = storeCourseImageIfPresent(classImageFile);
 		if (uploadedImageUrl != null) {
@@ -169,7 +193,11 @@ public class CourseServiceImpl implements CourseService {
 		if (courseCode == null || courseCode.isBlank()) {
 			throw new IllegalArgumentException("Please enter a class code.");
 		}
-		CourseEntity course = courseRepository.findByCourseCode(courseCode);
+		String cleanCode = courseCode.trim().toUpperCase();
+		if (cleanCode.length() < 4 || !cleanCode.matches("^[A-Za-z0-9]+$")) {
+			throw new IllegalArgumentException("Class code must be at least 4 letters or numbers.");
+		}
+		CourseEntity course = courseRepository.findByCourseCode(cleanCode);
 		if (course == null || course.getClassStatus() != CourseEntity.ClassStatus.active) {
 			throw new IllegalArgumentException("Invalid or archived class code.");
 		}
@@ -249,15 +277,37 @@ public class CourseServiceImpl implements CourseService {
 		if (membership == null || membership.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only teachers can invite members.");
 		}
+		if (!ValidationUtils.isValidEmail(dto.getInvitedEmail())) {
+			throw new IllegalArgumentException("Please enter a valid user email.");
+		}
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 		String email = dto.getInvitedEmail().trim().toLowerCase();
 		UserEntity existingUser = userRepository.findByEmail(email);
+		if (existingUser == null) {
+			throw new IllegalArgumentException("No registered user account found with email: " + email);
+		}
+		CourseMemberEntity.MemberRole requestedRole;
+		try {
+			requestedRole = CourseMemberEntity.MemberRole.valueOf(dto.getInvitedRole());
+		} catch (Exception ex) {
+			throw new IllegalArgumentException("Please select a valid member role.");
+		}
 
-		if (existingUser != null) {
-			CourseMemberEntity existingMember = getActiveMembership(course.getId(), existingUser.getId());
-			if (existingMember != null) {
-				throw new IllegalArgumentException("This user is already a member of the class.");
+		CourseMemberEntity existingMember = getActiveMembership(course.getId(), existingUser.getId());
+		if (existingMember != null) {
+			if (existingMember.getMemberRole() == CourseMemberEntity.MemberRole.teacher) {
+				throw new IllegalArgumentException("This user is already a teacher in this class.");
 			}
+			if (requestedRole == CourseMemberEntity.MemberRole.student) {
+				throw new IllegalArgumentException("This user is already enrolled as a student in this class.");
+			}
+		}
+
+		boolean alreadyPending = courseRepository.findPendingInvitationsByCourse(course.getId()).stream()
+				.anyMatch(inv -> inv.getInvitedEmail() != null && inv.getInvitedEmail().equalsIgnoreCase(email)
+						&& inv.getInvitedRole() == requestedRole);
+		if (alreadyPending) {
+			throw new IllegalArgumentException("A pending invitation has already been sent to " + email + ".");
 		}
 
 		InvitationEntity invitation = new InvitationEntity();
@@ -265,7 +315,7 @@ public class CourseServiceImpl implements CourseService {
 		invitation.setTeacher(teacher);
 		invitation.setInvitedUser(existingUser);
 		invitation.setInvitedEmail(email);
-		invitation.setInvitedRole(CourseMemberEntity.MemberRole.valueOf(dto.getInvitedRole()));
+		invitation.setInvitedRole(requestedRole);
 		invitation.setInvitationCode(UUID.randomUUID().toString());
 		invitation.setStatus(InvitationEntity.InvitationStatus.pending);
 		courseRepository.saveOrUpdateInvitation(invitation);
@@ -284,7 +334,7 @@ public class CourseServiceImpl implements CourseService {
 	}
 
 	@Override
-	public void acceptInvitation(Integer invitationId, UserEntity user) {
+	public InvitationEntity acceptInvitation(Integer invitationId, UserEntity user) {
 		InvitationEntity inv = courseRepository.findInvitationById(invitationId);
 		if (inv == null || !inv.getInvitedEmail().equalsIgnoreCase(user.getEmail())
 				|| inv.getStatus() != InvitationEntity.InvitationStatus.pending) {
@@ -300,13 +350,40 @@ public class CourseServiceImpl implements CourseService {
 			member = new CourseMemberEntity();
 			member.setCourse(inv.getCourse());
 			member.setUser(user);
+			member.setIsOwner(false);
+		} else if (!Boolean.TRUE.equals(member.getIsOwner())) {
+			member.setIsOwner(false);
 		}
 		member.setMemberRole(inv.getInvitedRole());
-		member.setIsOwner(false);
 		member.setStatus(CourseMemberEntity.MemberStatus.active);
 		member.setRemovedAt(null);
 		member.setJoinedAt(LocalDateTime.now());
 		courseRepository.saveOrUpdateMember(member);
+		return inv;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Integer, String> getCourseTeachersDisplayMap(List<CourseEntity> courses) {
+		Map<Integer, String> map = new HashMap<>();
+		if (courses == null) {
+			return map;
+		}
+		for (CourseEntity c : courses) {
+			if (c != null && c.getId() != null) {
+				map.put(c.getId(), getCourseTeachersDisplay(c.getId()));
+			}
+		}
+		return map;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public String getCourseTeachersDisplay(Integer courseId) {
+		return courseRepository.findActiveMembersByCourse(courseId).stream()
+				.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.teacher && m.getUser() != null)
+				.map(m -> m.getUser().getFullName())
+				.collect(Collectors.joining(", "));
 	}
 
 	@Override

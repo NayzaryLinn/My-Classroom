@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${cw.title}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_3">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -52,6 +52,9 @@
 						<div class="form-row-between">
 							<div class="badge-inline-group">
 								<span class="badge badge-${cw.type}">Instructions</span>
+								<c:if test="${cw.type == 'question'}">
+									<span class="badge badge-question">${cw.questionType == 'multiple_choice' ? 'Multiple choice' : 'Short answer'}</span>
+								</c:if>
 								<c:if test="${not empty cw.topic}">
 									<span class="badge"><c:out value="${empty cw.topic.name ? 'Untitled' : cw.topic.name}" /></span>
 								</c:if>
@@ -77,13 +80,23 @@
 						</div>
 						<c:if test="${not empty cw.description}">
 							<hr class="divider">
-							<p class="pre-wrap"><c:out value="${cw.description}" /></p>
+							<p class="pre-wrap cw-detail-text"><c:out value="${cw.description}" /></p>
+						</c:if>
+						<c:if test="${cw.type == 'question' && cw.questionType == 'multiple_choice' && not empty cw.optionList}">
+							<ul class="cw-q-view-options mt-12">
+								<c:forEach var="opt" items="${cw.optionList}">
+									<li class="cw-q-view-option-row">
+										<span class="cw-q-mc-radio" aria-hidden="true"></span>
+										<span class="small"><c:out value="${opt}" /></span>
+									</li>
+								</c:forEach>
+							</ul>
 						</c:if>
 						<c:if test="${not empty cw.files}">
 							<div class="attachment-list mt-12">
 								<c:forEach var="f" items="${cw.files}">
 									<a href="${pageContext.request.contextPath}${f.fileUrl}"
-										target="_blank" class="attachment-chip"> &#128206; <c:out
+										target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 											value="${f.fileName}" />
 									</a>
 								</c:forEach>
@@ -304,7 +317,7 @@
 														<div class="attachment-list mt-12">
 															<c:forEach var="sf" items="${sub.files}">
 																<a href="${pageContext.request.contextPath}${sf.fileUrl}"
-																	target="_blank" class="attachment-chip"> &#128196;
+																	target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" />
 																	<c:out value="${sf.fileName}" />
 																</a>
 															</c:forEach>
@@ -370,8 +383,9 @@
 														<input type="hidden" name="redirectUrl"
 															value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>">
 														<div class="form-row-2">
-															<input type="number" step="0.01" min="0" name="marks"
-																value="${sub.marks}"
+															<input type="number" step="0.01" min="0"
+																<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
+																name="marks" value="${sub.marks}"
 																placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
 																required> <select name="status">
 																<option value="graded"
@@ -396,13 +410,16 @@
 					</div>
 				</c:when>
 				<c:otherwise>
-					<div class="detail-layout">
+					<div class="detail-layout ${cw.type == 'material' ? 'detail-layout-full' : ''}">
 				<!-- Left: Classwork Instructions & Class Comments -->
 				<div class="detail-main">
 					<div class="card mb-20">
 						<div class="form-row-between">
-							<div>
-								<span class="badge badge-${cw.type}">${cw.type}</span>
+							<div class="badge-inline-group">
+								<span class="badge badge-${cw.type}">${cw.type == 'material' ? 'Material' : (cw.type == 'question' ? 'Question' : 'Assignment')}</span>
+								<c:if test="${cw.type == 'question'}">
+									<span class="badge badge-question">${cw.questionType == 'multiple_choice' ? 'Multiple choice' : 'Short answer'}</span>
+								</c:if>
 								<c:if test="${not empty cw.topic}">
 									<span class="badge"><c:out value="${cw.topic.name}" /></span>
 								</c:if>
@@ -455,14 +472,33 @@
 						</div>
 						<c:choose>
 							<c:when test="${not empty cw.description}">
-								<p class="pre-wrap">
-									<c:out value="${cw.description}" />
-								</p>
+								<p class="pre-wrap cw-detail-text"><c:out value="${cw.description}" /></p>
 							</c:when>
 							<c:otherwise>
-								<p class="muted small">No additional description provided.</p>
+								<p class="muted small cw-detail-text">No additional description provided.</p>
 							</c:otherwise>
 						</c:choose>
+
+						<c:if test="${cw.type == 'question' && cw.questionType == 'multiple_choice' && not empty cw.optionList}">
+							<div class="mt-16">
+								<div class="muted xsmall mb-4">Options</div>
+								<ul class="cw-q-view-options">
+									<c:forEach var="opt" items="${cw.optionList}">
+										<li class="cw-q-view-option-row">
+											<span class="cw-q-mc-radio" aria-hidden="true"></span>
+											<span class="small"><c:out value="${opt}" /></span>
+										</li>
+									</c:forEach>
+								</ul>
+							</div>
+						</c:if>
+
+						<c:if test="${isTeacher && cw.type == 'question'}">
+							<div class="badge-inline-group mt-12">
+								<span class="badge">${cw.peerReplyAllowed ? 'Students can reply to each other' : 'Peer replies disabled'}</span>
+								<span class="badge">${cw.editAnswerAllowed ? 'Students can edit answer' : 'Answer editing disabled'}</span>
+							</div>
+						</c:if>
 
 						<c:if test="${not empty cw.files}">
 							<div class="mt-16">
@@ -476,7 +512,7 @@
 								<div class="attachment-list">
 									<c:forEach var="f" items="${cw.files}">
 										<a href="${pageContext.request.contextPath}${f.fileUrl}"
-											target="_blank" class="attachment-chip"> &#128206; <c:out
+											target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 												value="${f.fileName}" />
 										</a>
 									</c:forEach>
@@ -488,88 +524,67 @@
 					<!-- Class Comments on Classwork -->
 					<div class="card">
 						<h4>Class Comments</h4>
-						<c:forEach var="cmt" items="${comments}">
-							<div class="comment-item">
-								<div class="comment-author-wrap">
-									<c:choose>
-										<c:when test="${not empty cmt.user.profileImage}">
-											<img
-												src="${pageContext.request.contextPath}${cmt.user.profileImage}"
-												alt="${cmt.user.fullName}" class="avatar-img sm">
-										</c:when>
-										<c:otherwise>
-											<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
-										</c:otherwise>
-									</c:choose>
-									<div>
-										<strong><c:out value="${cmt.user.fullName}" /></strong> <span
-											class="muted xsmall js-dt">${cmt.createdAt}</span>
-										<div>
-											<c:out value="${cmt.content}" />
+						<c:choose>
+							<c:when test="${!isTeacher && cw.type == 'question' && !cw.peerReplyAllowed}">
+								<p class="muted small mt-8">Class replies are disabled by your teacher for this question.</p>
+							</c:when>
+							<c:otherwise>
+								<c:forEach var="cmt" items="${comments}">
+									<div class="comment-item">
+										<div class="comment-author-wrap">
+											<c:choose>
+												<c:when test="${not empty cmt.user.profileImage}">
+													<img
+														src="${pageContext.request.contextPath}${cmt.user.profileImage}"
+														alt="${cmt.user.fullName}" class="avatar-img sm">
+												</c:when>
+												<c:otherwise>
+													<span class="avatar-circle sm">${cmt.user.fullName.substring(0,1).toUpperCase()}</span>
+												</c:otherwise>
+											</c:choose>
+											<div>
+												<strong><c:out value="${cmt.user.fullName}" /></strong> <span
+													class="muted xsmall js-dt">${cmt.createdAt}</span>
+												<div>
+													<c:out value="${cmt.content}" />
+												</div>
+											</div>
 										</div>
+										<c:if
+											test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+											<form
+												action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
+												method="post">
+												<input type="hidden" name="redirectUrl"
+													value="/courses/${course.id}/classwork/${cw.id}">
+												<button type="submit" class="btn btn-xs btn-ghost">&times;</button>
+											</form>
+										</c:if>
 									</div>
-								</div>
-								<c:if
-									test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+								</c:forEach>
+
+								<c:if test="${!membership.isMuted}">
 									<form
-										action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
-										method="post">
-										<input type="hidden" name="redirectUrl"
-											value="/courses/${course.id}/classwork/${cw.id}">
-										<button type="submit" class="btn btn-xs btn-ghost">&times;</button>
+										action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+										method="post" class="comment-form mt-12">
+										<input type="hidden" name="targetType" value="classwork">
+										<input type="hidden" name="targetId" value="${cw.id}"> <input
+											type="hidden" name="redirectUrl"
+											value="/courses/${course.id}/classwork/${cw.id}"> <input
+											type="text" name="content" required
+											placeholder="Add a class comment...">
+										<button type="submit" class="btn btn-sm btn-primary">Post</button>
 									</form>
 								</c:if>
-							</div>
-						</c:forEach>
-
-						<c:if test="${!membership.isMuted}">
-							<form
-								action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-								method="post" class="comment-form mt-12">
-								<input type="hidden" name="targetType" value="classwork">
-								<input type="hidden" name="targetId" value="${cw.id}"> <input
-									type="hidden" name="redirectUrl"
-									value="/courses/${course.id}/classwork/${cw.id}"> <input
-									type="text" name="content" required
-									placeholder="Add a class comment...">
-								<button type="submit" class="btn btn-sm btn-primary">Post</button>
-							</form>
-						</c:if>
+							</c:otherwise>
+						</c:choose>
 					</div>
 				</div>
 
-				<!-- Right: Material Info OR Student Submission Box OR Teacher Grading Panel -->
+				<!-- Right: Student Submission Box OR Teacher Grading Panel (omitted for Materials) -->
+				<c:if test="${cw.type != 'material'}">
 				<div class="detail-sidebar">
 					<c:choose>
-						<c:when test="${cw.type == 'material'}">
-							<div class="card">
-								<h3>Lesson Materials</h3>
-								<p class="muted small mt-8">Review the lesson details and open any uploaded files below.</p>
-								<c:if test="${not empty cw.topic}">
-									<div class="mt-12 small">
-										<span class="muted">Topic:</span> <strong><c:out value="${empty cw.topic.name ? 'Untitled' : cw.topic.name}" /></strong>
-									</div>
-								</c:if>
-								<div class="mt-12">
-									<div class="muted xsmall mb-4">Files &amp; Lessons</div>
-									<c:choose>
-										<c:when test="${empty cw.files}">
-											<p class="muted small">No files uploaded for this material.</p>
-										</c:when>
-										<c:otherwise>
-											<div class="attachment-list">
-												<c:forEach var="f" items="${cw.files}">
-													<a href="${pageContext.request.contextPath}${f.fileUrl}"
-														target="_blank" class="attachment-chip"> &#128206; <c:out
-															value="${f.fileName}" />
-													</a>
-												</c:forEach>
-											</div>
-										</c:otherwise>
-									</c:choose>
-								</div>
-							</div>
-						</c:when>
 
 						<c:when test="${!isTeacher}">
 							<c:set var="isSubmitted" value="${not empty mySubmission && mySubmission.status != 'draft'}" />
@@ -627,7 +642,7 @@
 									<div class="attachment-list mb-16">
 										<c:forEach var="sf" items="${mySubmission.files}">
 											<a href="${pageContext.request.contextPath}${sf.fileUrl}"
-												target="_blank" class="attachment-chip"> &#128196; <c:out
+												target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 													value="${sf.fileName}" />
 											</a>
 										</c:forEach>
@@ -647,6 +662,9 @@
 												<div class="alert alert-error mt-12">
 													Due date has passed and late submissions are not allowed, so this submission is locked.
 												</div>
+											</c:when>
+											<c:when test="${cw.type == 'question' && !cw.editAnswerAllowed}">
+												<p class="muted xsmall mt-12">Your answer has been submitted. Editing answers is disabled for this question.</p>
 											</c:when>
 											<c:otherwise>
 												<button type="button" id="unsubmitTriggerBtn"
@@ -714,10 +732,27 @@
 												</div>
 											</c:if>
 											<div class="form-group">
-												<label>Private Note / Answer</label>
-												<textarea name="comment" rows="3"
-													placeholder="Add your answer or private comment..."><c:out
-														value="${mySubmission.comment}" /></textarea>
+												<c:choose>
+													<c:when test="${cw.type == 'question' && cw.questionType == 'multiple_choice' && not empty cw.optionList}">
+														<label>Select Your Answer</label>
+														<div class="cw-q-student-options">
+															<c:forEach var="opt" items="${cw.optionList}">
+																<label class="cw-q-student-opt-row">
+																	<input type="radio" name="comment"
+																		value="<c:out value='${opt}'/>"
+																		${mySubmission.comment == opt ? 'checked' : ''} required>
+																	<span class="small"><c:out value="${opt}" /></span>
+																</label>
+															</c:forEach>
+														</div>
+													</c:when>
+													<c:otherwise>
+														<label>${cw.type == 'question' ? 'Your Answer' : 'Private Note / Answer'}</label>
+														<textarea name="comment" rows="3"
+															placeholder="${cw.type == 'question' ? 'Type your answer...' : 'Add your answer or private comment...'}"><c:out
+																value="${mySubmission.comment}" /></textarea>
+													</c:otherwise>
+												</c:choose>
 											</div>
 											<div class="student-work-actions">
 												<button type="submit" name="submitAction" value="edit"
@@ -809,7 +844,7 @@
 												</c:if>
 												<c:forEach var="sf" items="${sub.files}">
 													<a href="${pageContext.request.contextPath}${sf.fileUrl}"
-														target="_blank" class="attachment-chip"> &#128196; <c:out
+														target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 															value="${sf.fileName}" />
 													</a>
 												</c:forEach>
@@ -868,8 +903,11 @@
 													action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
 													method="post" class="form-stack mt-12">
 													<div class="form-row-2">
-														<input type="number" step="0.01" name="marks"
-															value="${sub.marks}" placeholder="Marks" required>
+														<input type="number" step="0.01" min="0"
+															<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
+															name="marks" value="${sub.marks}"
+															placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
+															required>
 														<select name="status">
 															<option value="graded"
 																${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
@@ -891,6 +929,7 @@
 						</c:otherwise>
 					</c:choose>
 				</div>
+				</c:if>
 			</div>
 				</c:otherwise>
 			</c:choose>
@@ -989,6 +1028,67 @@
 						<label>Add More Attachments</label> <input type="file"
 							name="attachments" multiple>
 					</div>
+					<div id="editQuestionSettingsGroup"
+						class="form-stack ${cw.type != 'question' ? 'hidden' : ''}">
+						<div class="form-group">
+							<label>Question type</label> <select name="questionType"
+								onchange="onEditQuestionTypeChange(this.value)">
+								<option value="short_answer"
+									${cw.questionType != 'multiple_choice' ? 'selected' : ''}>Short
+									answer</option>
+								<option value="multiple_choice"
+									${cw.questionType == 'multiple_choice' ? 'selected' : ''}>Multiple
+									choice</option>
+							</select>
+						</div>
+						<div id="editQuestionOptionsPanel"
+							class="cw-q-mc-panel ${cw.questionType != 'multiple_choice' ? 'hidden' : ''}">
+							<div class="cw-q-mc-label muted xsmall">Answer options</div>
+							<div id="editQuestionOptionsList" class="cw-q-mc-list">
+								<c:choose>
+									<c:when test="${not empty cw.optionList}">
+										<c:forEach var="opt" items="${cw.optionList}">
+											<div class="cw-q-mc-row">
+												<span class="cw-q-mc-radio" aria-hidden="true"></span>
+												<input type="text" name="questionOptionsList"
+													value="<c:out value='${opt}'/>" placeholder="Option">
+												<button type="button" class="btn btn-xs btn-ghost"
+													onclick="removeQuestionOptionRow(this)" title="Remove option">&times;</button>
+											</div>
+										</c:forEach>
+									</c:when>
+									<c:otherwise>
+										<div class="cw-q-mc-row">
+											<span class="cw-q-mc-radio" aria-hidden="true"></span>
+											<input type="text" name="questionOptionsList" placeholder="Option 1">
+											<button type="button" class="btn btn-xs btn-ghost"
+												onclick="removeQuestionOptionRow(this)" title="Remove option">&times;</button>
+										</div>
+										<div class="cw-q-mc-row">
+											<span class="cw-q-mc-radio" aria-hidden="true"></span>
+											<input type="text" name="questionOptionsList" placeholder="Option 2">
+											<button type="button" class="btn btn-xs btn-ghost"
+												onclick="removeQuestionOptionRow(this)" title="Remove option">&times;</button>
+										</div>
+									</c:otherwise>
+								</c:choose>
+							</div>
+							<button type="button" class="btn btn-xs btn-outline mt-8"
+								onclick="addQuestionOptionRow('editQuestionOptionsList')">+ Add option</button>
+						</div>
+						<div class="cw-q-side-checks">
+							<label class="cw-q-check-row">
+								<input type="checkbox" name="allowPeerReply" value="true"
+									${cw.peerReplyAllowed ? 'checked' : ''}>
+								<span class="small">Students can reply to each other</span>
+							</label>
+							<label class="cw-q-check-row">
+								<input type="checkbox" name="allowEditAnswer" value="true"
+									${cw.editAnswerAllowed ? 'checked' : ''}>
+								<span class="small">Students can edit answer</span>
+							</label>
+						</div>
+					</div>
 					<div class="modal-actions">
 						<button type="button" class="btn btn-ghost"
 							onclick="toggleModal('editCwModal')">Cancel</button>
@@ -1000,6 +1100,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_3"></script>
 </body>
 </html>

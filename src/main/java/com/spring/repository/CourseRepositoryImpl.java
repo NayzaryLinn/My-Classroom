@@ -111,6 +111,9 @@ public class CourseRepositoryImpl implements CourseRepository {
 
 	@Override
 	public List<InvitationEntity> findPendingInvitationsByEmail(String email) {
+		if (email == null || email.isBlank()) {
+			return java.util.Collections.emptyList();
+		}
 		return currentSession().createQuery(
 				"FROM InvitationEntity i WHERE lower(i.invitedEmail) = :email AND i.status = :status ORDER BY i.invitedAt DESC",
 				InvitationEntity.class).setParameter("email", email.toLowerCase().trim())

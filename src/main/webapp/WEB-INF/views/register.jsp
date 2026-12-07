@@ -56,5 +56,6 @@
 				an account? Sign in</a>
 		</div>
 	</div>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
 </body>
 </html>

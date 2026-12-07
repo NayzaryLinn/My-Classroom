@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_4">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -152,6 +152,15 @@
 							</div>
 						</c:when>
 						<c:otherwise>
+							<c:if test="${not empty classworkList}">
+								<div class="cw-collapse-bar mb-12">
+									<button type="button" id="cwCollapseAllBtn"
+										class="cw-collapse-all-btn"
+										onclick="toggleAllClassworkCards(this)">&#9652;
+										Collapse all</button>
+								</div>
+							</c:if>
+
 							<!-- 1. Organized Topics (most recently created first) -->
 							<c:forEach var="t" items="${topics}">
 								<c:if test="${empty selectedTopicId || selectedTopicId == t.id}">
@@ -175,46 +184,8 @@
 										<c:forEach var="cw" items="${classworkList}">
 											<c:if test="${not empty cw.topic && cw.topic.id == t.id}">
 												<c:set var="topicItemCount" value="${topicItemCount + 1}" />
-												<div class="card mb-16 classwork-item">
-													<div class="form-row-between">
-														<div>
-															<span class="badge badge-${cw.type}">${cw.type}</span>
-															<c:if test="${isTeacher && cw.status != 'published'}">
-																<span class="badge badge-danger">${cw.status}</span>
-															</c:if>
-															<a
-																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
-																class="cw-title-link"> <c:out value="${cw.title}" />
-															</a>
-														</div>
-														<div class="muted small badge-inline-group">
-															<span>
-																<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
-																<c:choose>
-																	<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span><c:if test="${cw.type == 'assignment' && !cw.lateSubmissionAllowed}"> • <span class="badge badge-danger">No late submissions</span></c:if></c:when>
-																	<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
-																</c:choose>
-															</span>
-															<c:if test="${isTeacher && cw.type == 'assignment'}">
-																<a href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work<c:if test='${not empty selectedTopicId}'>&topicId=${selectedTopicId}</c:if>"
-																	class="btn btn-xs btn-outline">Review Work</a>
-															</c:if>
-														</div>
-													</div>
-													<c:if test="${not empty cw.description}">
-														<p class="muted small mt-8 cw-desc-preview"><c:out value="${cw.description}" /></p>
-													</c:if>
-													<c:if test="${not empty cw.files}">
-														<div class="attachment-list">
-															<c:forEach var="f" items="${cw.files}">
-																<a href="${pageContext.request.contextPath}${f.fileUrl}"
-																	target="_blank" class="attachment-chip"> &#128206;
-																	<c:out value="${f.fileName}" />
-																</a>
-															</c:forEach>
-														</div>
-													</c:if>
-												</div>
+												<c:set var="cwItem" value="${cw}" scope="request" />
+												<jsp:include page="fragments/classwork_card.jsp" />
 											</c:if>
 										</c:forEach>
 
@@ -234,46 +205,8 @@
 									</div>
 									<c:forEach var="cw" items="${classworkList}">
 										<c:if test="${empty cw.topic}">
-											<div class="card mb-16 classwork-item">
-												<div class="form-row-between">
-													<div>
-														<span class="badge badge-${cw.type}">${cw.type}</span>
-														<c:if test="${isTeacher && cw.status != 'published'}">
-															<span class="badge badge-danger">${cw.status}</span>
-														</c:if>
-														<a
-															href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
-															class="cw-title-link"> <c:out value="${cw.title}" />
-														</a>
-													</div>
-													<div class="muted small badge-inline-group">
-														<span>
-															<c:if test="${not empty cw.totalMarks}">${cw.totalMarks} pts • </c:if>
-															<c:choose>
-																<c:when test="${not empty cw.dueDate}">Due <span class="js-dt">${cw.dueDate}</span><c:if test="${cw.type == 'assignment' && !cw.lateSubmissionAllowed}"> • <span class="badge badge-danger">No late submissions</span></c:if></c:when>
-																<c:otherwise>${cw.type == 'material' ? 'Posted' : 'No due date'}</c:otherwise>
-															</c:choose>
-														</span>
-														<c:if test="${isTeacher && cw.type == 'assignment'}">
-															<a href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work<c:if test='${not empty selectedTopicId}'>&topicId=${selectedTopicId}</c:if>"
-																class="btn btn-xs btn-outline">Review Work</a>
-														</c:if>
-													</div>
-												</div>
-												<c:if test="${not empty cw.description}">
-													<p class="muted small mt-8 cw-desc-preview"><c:out value="${cw.description}" /></p>
-												</c:if>
-												<c:if test="${not empty cw.files}">
-													<div class="attachment-list">
-														<c:forEach var="f" items="${cw.files}">
-															<a href="${pageContext.request.contextPath}${f.fileUrl}"
-																target="_blank" class="attachment-chip"> &#128206;
-																<c:out value="${f.fileName}" />
-															</a>
-														</c:forEach>
-													</div>
-												</c:if>
-											</div>
+											<c:set var="cwItem" value="${cw}" scope="request" />
+											<jsp:include page="fragments/classwork_card.jsp" />
 										</c:if>
 									</c:forEach>
 								</section>
@@ -344,7 +277,7 @@
 						</div>
 						<div class="form-group">
 							<label>Total Marks / Points</label> <input type="number"
-								step="0.01" name="totalMarks" placeholder="100">
+								step="0.01" min="0" name="totalMarks" placeholder="100">
 						</div>
 					</div>
 					<div class="form-row-2">
@@ -359,36 +292,8 @@
 							</select>
 						</div>
 					</div>
-					<div class="form-group">
-						<label>Upload Files</label> <input type="file" name="attachments"
-							multiple>
-					</div>
-					<c:if test="${not empty reusableClasswork}">
-						<div class="reuse-files-box">
-							<label class="audience-label">Reuse files/lessons from
-								your other courses (optional)</label>
-							<div class="reuse-files-scroll">
-								<c:set var="hasReusableFilesA" value="false" />
-								<c:forEach var="rc" items="${reusableClasswork}">
-									<c:forEach var="rf" items="${rc.files}">
-										<c:set var="hasReusableFilesA" value="true" />
-										<label class="audience-member-row"> <input
-											type="checkbox" name="reusedFileIds" value="${rf.id}">
-											<span><c:out value="${rf.fileName}" /></span> <span
-											class="muted xsmall">(<c:out
-													value="${rc.course.courseName}" /> • <c:out
-													value="${rc.title}" />)
-										</span>
-										</label>
-									</c:forEach>
-								</c:forEach>
-								<c:if test="${!hasReusableFilesA}">
-									<p class="muted xsmall">No uploaded files found in your
-										other courses.</p>
-								</c:if>
-							</div>
-						</div>
-					</c:if>
+					<c:set var="attachPrefix" value="assignment" scope="request" />
+					<jsp:include page="fragments/classwork_attach_tools.jsp" />
 					<div class="modal-actions">
 						<button type="button" class="btn btn-ghost"
 							onclick="toggleModal('assignmentModal')">Cancel</button>
@@ -428,36 +333,8 @@
 							</c:forEach>
 						</select>
 					</div>
-					<div class="form-group">
-						<label>Upload Lesson Files / Attachments</label> <input
-							type="file" name="attachments" multiple>
-					</div>
-					<c:if test="${not empty reusableClasswork}">
-						<div class="reuse-files-box">
-							<label class="audience-label">Reuse files/lessons from
-								your other courses (optional)</label>
-							<div class="reuse-files-scroll">
-								<c:set var="hasReusableFilesM" value="false" />
-								<c:forEach var="rc" items="${reusableClasswork}">
-									<c:forEach var="rf" items="${rc.files}">
-										<c:set var="hasReusableFilesM" value="true" />
-										<label class="audience-member-row"> <input
-											type="checkbox" name="reusedFileIds" value="${rf.id}">
-											<span><c:out value="${rf.fileName}" /></span> <span
-											class="muted xsmall">(<c:out
-													value="${rc.course.courseName}" /> • <c:out
-													value="${rc.title}" />)
-										</span>
-										</label>
-									</c:forEach>
-								</c:forEach>
-								<c:if test="${!hasReusableFilesM}">
-									<p class="muted xsmall">No uploaded files found in your
-										other courses.</p>
-								</c:if>
-							</div>
-						</div>
-					</c:if>
+					<c:set var="attachPrefix" value="material" scope="request" />
+					<jsp:include page="fragments/classwork_attach_tools.jsp" />
 					<div class="modal-actions">
 						<button type="button" class="btn btn-ghost"
 							onclick="toggleModal('materialModal')">Cancel</button>
@@ -475,22 +352,24 @@
 					<button type="button" class="close-btn"
 						onclick="toggleModal('questionModal')">&times;</button>
 				</div>
-				<form
+				<form id="createQuestionForm"
 					action="${pageContext.request.contextPath}/courses/${course.id}/classwork/create"
 					method="post" enctype="multipart/form-data" class="form-stack">
 					<input type="hidden" name="type" value="question">
 					<div class="form-group">
-						<label>Question *</label> <input type="text" name="title" required
+						<label for="questionTitleInput">Question *</label> <input
+							type="text" id="questionTitleInput" name="title" required
 							placeholder="Ask a question for your class...">
 					</div>
 					<div class="form-group">
-						<label>Instructions / Details (optional)</label>
-						<textarea name="description" rows="4"
-							placeholder="Provide extra context or guidelines..."></textarea>
+						<label for="questionDescTextarea">Instructions (optional)</label>
+						<textarea id="questionDescTextarea" name="description" rows="4"
+							placeholder="Instructions for your students..."></textarea>
 					</div>
 					<div class="form-row-2">
 						<div class="form-group">
-							<label>Topic</label> <select name="topicId">
+							<label for="questionTopicSelect">Topic</label> <select
+								id="questionTopicSelect" name="topicId">
 								<option value="">Untitled (No Topic)</option>
 								<c:forEach var="t" items="${topics}">
 									<option value="${t.id}"><c:out
@@ -499,52 +378,27 @@
 							</select>
 						</div>
 						<div class="form-group">
-							<label>Points (optional)</label> <input type="number" step="0.01"
-								name="totalMarks" placeholder="Ungraded">
+							<label for="questionPointsInput">Total Marks / Points</label> <input
+								type="number" id="questionPointsInput" step="0.01" min="0"
+								name="totalMarks" placeholder="100">
 						</div>
 					</div>
 					<div class="form-row-2">
 						<div class="form-group">
-							<label>Due Date &amp; Time (optional)</label> <input
-								type="datetime-local" name="dueDate">
+							<label for="questionDueInput">Due Date &amp; Time
+								(optional)</label> <input type="datetime-local" id="questionDueInput"
+								name="dueDate">
 						</div>
 						<div class="form-group">
-							<label>Late Submissions</label> <select name="allowLateSubmission">
+							<label for="questionLateSelect">Late Submissions</label> <select
+								id="questionLateSelect" name="allowLateSubmission">
 								<option value="true" selected>Allow late submissions</option>
 								<option value="false">Do not allow late submissions</option>
 							</select>
 						</div>
 					</div>
-					<div class="form-group">
-						<label>Attachments (optional)</label> <input type="file"
-							name="attachments" multiple>
-					</div>
-					<c:if test="${not empty reusableClasswork}">
-						<div class="reuse-files-box">
-							<label class="audience-label">Reuse files/lessons from
-								your other courses (optional)</label>
-							<div class="reuse-files-scroll">
-								<c:set var="hasReusableFilesQ" value="false" />
-								<c:forEach var="rc" items="${reusableClasswork}">
-									<c:forEach var="rf" items="${rc.files}">
-										<c:set var="hasReusableFilesQ" value="true" />
-										<label class="audience-member-row"> <input
-											type="checkbox" name="reusedFileIds" value="${rf.id}">
-											<span><c:out value="${rf.fileName}" /></span> <span
-											class="muted xsmall">(<c:out
-													value="${rc.course.courseName}" /> • <c:out
-													value="${rc.title}" />)
-										</span>
-										</label>
-									</c:forEach>
-								</c:forEach>
-								<c:if test="${!hasReusableFilesQ}">
-									<p class="muted xsmall">No uploaded files found in your
-										other courses.</p>
-								</c:if>
-							</div>
-						</div>
-					</c:if>
+					<c:set var="attachPrefix" value="question" scope="request" />
+					<jsp:include page="fragments/classwork_attach_tools.jsp" />
 					<div class="modal-actions">
 						<button type="button" class="btn btn-ghost"
 							onclick="toggleModal('questionModal')">Cancel</button>
@@ -609,7 +463,7 @@
 													<c:forEach var="rf" items="${rc.files}">
 														<label class="audience-member-row"> <input
 															type="checkbox" name="reusedFileIds" value="${rf.id}"
-															disabled checked> <span>&#128206; <c:out
+															disabled checked> <span class="badge-inline-group"><jsp:include page="fragments/file_icon.jsp" /> <c:out
 																	value="${rf.fileName}" /></span>
 														</label>
 													</c:forEach>
@@ -633,9 +487,30 @@
 								</select>
 							</div>
 
-							<div class="form-group">
-								<label>Upload Additional Files (optional)</label> <input
-									type="file" name="attachments" multiple>
+							<div class="form-group cw-attach-group">
+								<label>Upload Additional Files (optional)</label>
+								<input type="file" id="reusePostAttachPicker"
+									class="cw-sr-file-input" multiple tabindex="-1"
+									onchange="addClassworkStagedFiles('reusePost', this)">
+								<input type="file" id="reusePostAttachFiles" name="attachments"
+									class="cw-sr-file-input" multiple tabindex="-1">
+								<div class="cw-q-attach-tools cw-reuse-upload-row">
+									<label for="reusePostAttachPicker" class="cw-q-attach-btn"
+										role="button" tabindex="0"
+										onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openClassworkAttachPicker('reusePost');}">
+										<span class="cw-q-attach-circle" aria-hidden="true">
+											<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+												stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+												stroke-linejoin="round">
+												<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+												<polyline points="17 8 12 3 7 8"></polyline>
+												<line x1="12" y1="3" x2="12" y2="15"></line>
+											</svg>
+										</span>
+										<span class="cw-q-attach-label">Upload</span>
+									</label>
+								</div>
+								<div id="reusePostAttachedList" class="selected-files-list hidden"></div>
 							</div>
 
 							<div class="modal-actions">
@@ -651,6 +526,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_4"></script>
 </body>
 </html>

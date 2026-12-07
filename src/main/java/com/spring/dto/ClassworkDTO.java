@@ -18,6 +18,11 @@ public class ClassworkDTO {
 	private String dueDate;
 	private Boolean allowLateSubmission = true;
 	private BigDecimal totalMarks;
+	private String questionType;
+	private List<String> questionOptionsList;
+	private Boolean allowPeerReply;
+	private Boolean allowEditAnswer;
 	private String status;
 	private List<Integer> reusedFileIds;
+	private List<Integer> reusedLessonIds;
 }

@@ -11,7 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +46,9 @@ public class ClassworkServiceImpl implements ClassworkService {
 	public ClassworkTopicEntity createTopic(Integer courseId, String name, UserEntity teacher) {
 		verifyTeacher(courseId, teacher.getId());
 		String cleanName = (name == null || name.isBlank()) ? "Untitled" : name.trim();
+		if (cleanName.length() > 150) {
+			throw new IllegalArgumentException("Topic name must be 150 characters or fewer.");
+		}
 		CourseEntity course = courseRepository.findById(courseId);
 		ClassworkTopicEntity topic = new ClassworkTopicEntity();
 		topic.setCourse(course);
@@ -66,24 +73,53 @@ public class ClassworkServiceImpl implements ClassworkService {
 		return classworkRepository.findTopicsByCourseId(courseId);
 	}
 
+	private ClassworkEntity.ClassworkType validateAndParseClassworkFields(ClassworkDTO dto) {
+		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
+			throw new IllegalArgumentException("Title is required.");
+		}
+		if (dto.getTitle().trim().length() > 200) {
+			throw new IllegalArgumentException("Title must be 200 characters or fewer.");
+		}
+		ClassworkEntity.ClassworkType parsedType;
+		try {
+			parsedType = ClassworkEntity.ClassworkType.valueOf(dto.getType());
+		} catch (Exception ex) {
+			throw new IllegalArgumentException("Invalid classwork type.");
+		}
+		if (dto.getTotalMarks() != null) {
+			if (dto.getTotalMarks().compareTo(BigDecimal.ZERO) < 0
+					|| dto.getTotalMarks().compareTo(BigDecimal.valueOf(10000)) > 0) {
+				throw new IllegalArgumentException("Points must be between 0 and 10,000.");
+			}
+		}
+		if (parsedType == ClassworkEntity.ClassworkType.question
+				&& "multiple_choice".equalsIgnoreCase(dto.getQuestionType() != null ? dto.getQuestionType().trim() : "")) {
+			long validOptions = dto.getQuestionOptionsList() == null ? 0
+					: dto.getQuestionOptionsList().stream().filter(o -> o != null && !o.isBlank()).count();
+			if (validOptions < 2) {
+				throw new IllegalArgumentException("Multiple choice questions require at least 2 options.");
+			}
+		}
+		return parsedType;
+	}
+
 	@Override
 	public ClassworkEntity createClasswork(ClassworkDTO dto, MultipartFile[] files, UserEntity teacher)
 			throws IOException {
 		verifyTeacher(dto.getCourseId(), teacher.getId());
-		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
-			throw new IllegalArgumentException("Classwork title is required.");
-		}
+		ClassworkEntity.ClassworkType parsedType = validateAndParseClassworkFields(dto);
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 
 		ClassworkEntity cw = new ClassworkEntity();
 		cw.setCourse(course);
 		cw.setCreatedBy(teacher);
-		cw.setType(ClassworkEntity.ClassworkType.valueOf(dto.getType()));
+		cw.setType(parsedType);
 		cw.setTitle(dto.getTitle().trim());
 		cw.setDescription(dto.getDescription());
 		cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
 		cw.setAllowLateSubmission(dto.getAllowLateSubmission() != null ? dto.getAllowLateSubmission() : Boolean.TRUE);
 		cw.setTotalMarks(dto.getTotalMarks());
+		applyQuestionFields(cw, dto);
 		cw.setStatus(dto.getStatus() != null && !dto.getStatus().isBlank()
 				? ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus())
 				: ClassworkEntity.ClassworkStatus.published);
@@ -97,7 +133,8 @@ public class ClassworkServiceImpl implements ClassworkService {
 		}
 
 		attachFiles(cw, files);
-		attachReusedFiles(cw, dto.getReusedFileIds(), teacher);
+		Set<Integer> reusedFileIds = attachReusedFiles(cw, dto.getReusedFileIds(), teacher);
+		attachReusedLessons(cw, dto.getReusedLessonIds(), reusedFileIds, teacher);
 		classworkRepository.save(cw);
 		return cw;
 	}
@@ -109,11 +146,9 @@ public class ClassworkServiceImpl implements ClassworkService {
 		if (cw == null)
 			return null;
 		verifyTeacher(cw.getCourse().getId(), teacher.getId());
-		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
-			throw new IllegalArgumentException("Classwork title is required.");
-		}
+		ClassworkEntity.ClassworkType parsedType = validateAndParseClassworkFields(dto);
 
-		cw.setType(ClassworkEntity.ClassworkType.valueOf(dto.getType()));
+		cw.setType(parsedType);
 		cw.setTitle(dto.getTitle().trim());
 		cw.setDescription(dto.getDescription());
 		cw.setDueDate(entityMapper.parseDateTime(dto.getDueDate()));
@@ -121,6 +156,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 			cw.setAllowLateSubmission(dto.getAllowLateSubmission());
 		}
 		cw.setTotalMarks(dto.getTotalMarks());
+		applyQuestionFields(cw, dto);
 		if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
 			cw.setStatus(ClassworkEntity.ClassworkStatus.valueOf(dto.getStatus()));
 		}
@@ -137,6 +173,27 @@ public class ClassworkServiceImpl implements ClassworkService {
 		attachFiles(cw, files);
 		classworkRepository.update(cw);
 		return cw;
+	}
+
+	private void applyQuestionFields(ClassworkEntity cw, ClassworkDTO dto) {
+		if (cw.getType() != ClassworkEntity.ClassworkType.question) {
+			return;
+		}
+		String qType = (dto.getQuestionType() != null && "multiple_choice".equalsIgnoreCase(dto.getQuestionType().trim()))
+				? "multiple_choice"
+				: "short_answer";
+		cw.setQuestionType(qType);
+		if ("multiple_choice".equals(qType) && dto.getQuestionOptionsList() != null) {
+			String joined = dto.getQuestionOptionsList().stream()
+					.filter(o -> o != null && !o.isBlank())
+					.map(String::trim)
+					.collect(Collectors.joining("\n"));
+			cw.setQuestionOptions(joined);
+		} else {
+			cw.setQuestionOptions(null);
+		}
+		cw.setAllowPeerReply(Boolean.TRUE.equals(dto.getAllowPeerReply()));
+		cw.setAllowEditAnswer(Boolean.TRUE.equals(dto.getAllowEditAnswer()));
 	}
 
 	private void attachFiles(ClassworkEntity cw, MultipartFile[] files) throws IOException {
@@ -156,13 +213,14 @@ public class ClassworkServiceImpl implements ClassworkService {
 		}
 	}
 
-	private void attachReusedFiles(ClassworkEntity cw, List<Integer> reusedFileIds, UserEntity teacher)
+	private Set<Integer> attachReusedFiles(ClassworkEntity cw, List<Integer> reusedFileIds, UserEntity teacher)
 			throws IOException {
+		Set<Integer> attachedSourceIds = new HashSet<>();
 		if (reusedFileIds == null || reusedFileIds.isEmpty()) {
-			return;
+			return attachedSourceIds;
 		}
 		for (Integer fileId : reusedFileIds) {
-			if (fileId == null)
+			if (fileId == null || !attachedSourceIds.add(fileId))
 				continue;
 			ClassworkFileEntity src = classworkRepository.findFileById(fileId);
 			if (src == null || src.getClasswork() == null || src.getClasswork().getCourse() == null)
@@ -178,6 +236,53 @@ public class ClassworkServiceImpl implements ClassworkService {
 			cf.setFileSize(copied.fileSize);
 			cw.getFiles().add(cf);
 		}
+		return attachedSourceIds;
+	}
+
+	private void attachReusedLessons(ClassworkEntity cw, List<Integer> reusedLessonIds,
+			Set<Integer> alreadyReusedFileIds, UserEntity teacher) throws IOException {
+		if (reusedLessonIds == null || reusedLessonIds.isEmpty()) {
+			return;
+		}
+		Set<Integer> seenLessons = new HashSet<>();
+		for (Integer lessonId : reusedLessonIds) {
+			if (lessonId == null || !seenLessons.add(lessonId))
+				continue;
+			ClassworkEntity src = classworkRepository.findById(lessonId);
+			if (src == null || src.getCourse() == null)
+				continue;
+			verifyTeacher(src.getCourse().getId(), teacher.getId());
+
+			if (src.getFiles() != null) {
+				for (ClassworkFileEntity srcFile : src.getFiles()) {
+					if (srcFile.getId() != null && !alreadyReusedFileIds.add(srcFile.getId())) {
+						continue;
+					}
+					FileStorageHelper.StoredFile copied = fileStorageHelper.copyExistingFile(srcFile.getFileUrl(),
+							srcFile.getFileName(), srcFile.getFileType(), srcFile.getFileSize(), "classwork");
+					ClassworkFileEntity cf = new ClassworkFileEntity();
+					cf.setClasswork(cw);
+					cf.setFileName(copied.fileName);
+					cf.setFileUrl(copied.fileUrl);
+					cf.setFileType(copied.fileType);
+					cf.setFileSize(copied.fileSize);
+					cw.getFiles().add(cf);
+				}
+			}
+
+			String lessonDesc = src.getDescription() != null ? src.getDescription().trim() : "";
+			String currentDesc = cw.getDescription() != null ? cw.getDescription().trim() : "";
+			if (!lessonDesc.isEmpty() && !currentDesc.contains(lessonDesc)) {
+				cw.setDescription(currentDesc.isEmpty()
+						? lessonDesc
+						: currentDesc + "\n\n--- Reused Lesson: " + src.getTitle() + " ---\n" + lessonDesc);
+			} else if (lessonDesc.isEmpty() && (src.getFiles() == null || src.getFiles().isEmpty())) {
+				String marker = "Reused lesson: " + src.getTitle();
+				if (!currentDesc.contains(marker)) {
+					cw.setDescription(currentDesc.isEmpty() ? marker : currentDesc + "\n\n" + marker);
+				}
+			}
+		}
 	}
 
 	@Override
@@ -187,6 +292,17 @@ public class ClassworkServiceImpl implements ClassworkService {
 			verifyTeacher(cw.getCourse().getId(), teacher.getId());
 			classworkRepository.delete(cw);
 		}
+	}
+
+	@Override
+	public void moveToTop(Integer id, UserEntity teacher) {
+		ClassworkEntity cw = classworkRepository.findById(id);
+		if (cw == null) {
+			throw new IllegalArgumentException("Classwork not found.");
+		}
+		verifyTeacher(cw.getCourse().getId(), teacher.getId());
+		cw.setStreamPinnedAt(LocalDateTime.now());
+		classworkRepository.update(cw);
 	}
 
 	@Override
@@ -224,6 +340,18 @@ public class ClassworkServiceImpl implements ClassworkService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public List<ClassworkEntity> getReusableAttachmentsAndLessonsForTeacher(Integer teacherId) {
+		List<Integer> taughtCourseIds = courseRepository.findActiveMembershipsByUserId(teacherId).stream()
+				.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.teacher && m.getCourse() != null)
+				.map(m -> m.getCourse().getId()).collect(Collectors.toList());
+		return classworkRepository.findByCourseIdsWithFiles(taughtCourseIds).stream()
+				.filter(cw -> (cw.getFiles() != null && !cw.getFiles().isEmpty())
+						|| cw.getType() == ClassworkEntity.ClassworkType.material)
+				.collect(Collectors.toList());
+	}
+
+	@Override
 	public ClassworkEntity reuseClasswork(Integer targetCourseId, Integer sourceClassworkId, Integer targetTopicId,
 			List<Integer> selectedFileIds, MultipartFile[] extraFiles, UserEntity teacher) throws IOException {
 		verifyTeacher(targetCourseId, teacher.getId());
@@ -243,6 +371,10 @@ public class ClassworkServiceImpl implements ClassworkService {
 		copy.setTotalMarks(source.getTotalMarks());
 		copy.setDueDate(source.getDueDate());
 		copy.setAllowLateSubmission(source.isLateSubmissionAllowed());
+		copy.setQuestionType(source.getQuestionType());
+		copy.setQuestionOptions(source.getQuestionOptions());
+		copy.setAllowPeerReply(source.getAllowPeerReply());
+		copy.setAllowEditAnswer(source.getAllowEditAnswer());
 		copy.setStatus(ClassworkEntity.ClassworkStatus.published);
 
 		if (targetTopicId != null && targetTopicId > 0) {
