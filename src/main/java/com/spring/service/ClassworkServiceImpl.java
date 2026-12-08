@@ -43,9 +43,14 @@ public class ClassworkServiceImpl implements ClassworkService {
 		}
 	}
 
+	private void verifyCourseActive(Integer courseId) {
+		CourseServiceImpl.verifyCourseActive(courseRepository.findById(courseId));
+	}
+
 	@Override
 	public ClassworkTopicEntity createTopic(Integer courseId, String name, UserEntity teacher) {
 		verifyTeacher(courseId, teacher.getId());
+		verifyCourseActive(courseId);
 		String cleanName = (name == null || name.isBlank()) ? "Untitled" : name.trim();
 		if (cleanName.length() > 150) {
 			throw new IllegalArgumentException("Topic name must be 150 characters or fewer.");
@@ -62,6 +67,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 	@Override
 	public void deleteTopic(Integer courseId, Integer topicId, UserEntity teacher) {
 		verifyTeacher(courseId, teacher.getId());
+		verifyCourseActive(courseId);
 		ClassworkTopicEntity topic = classworkRepository.findTopicById(topicId);
 		if (topic != null && topic.getCourse().getId().equals(courseId)) {
 			classworkRepository.deleteTopic(topic);
@@ -108,6 +114,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 	public ClassworkEntity createClasswork(ClassworkDTO dto, MultipartFile[] files, UserEntity teacher)
 			throws IOException {
 		verifyTeacher(dto.getCourseId(), teacher.getId());
+		verifyCourseActive(dto.getCourseId());
 		ClassworkEntity.ClassworkType parsedType = validateAndParseClassworkFields(dto);
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
 
@@ -147,6 +154,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 		if (cw == null)
 			return null;
 		verifyTeacher(cw.getCourse().getId(), teacher.getId());
+		CourseServiceImpl.verifyCourseActive(cw.getCourse());
 		ClassworkEntity.ClassworkType parsedType = validateAndParseClassworkFields(dto);
 
 		cw.setType(parsedType);
@@ -308,6 +316,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 		ClassworkEntity cw = classworkRepository.findById(id);
 		if (cw != null) {
 			verifyTeacher(cw.getCourse().getId(), teacher.getId());
+			CourseServiceImpl.verifyCourseActive(cw.getCourse());
 			classworkRepository.delete(cw);
 		}
 	}
@@ -319,6 +328,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 			throw new IllegalArgumentException("Classwork not found.");
 		}
 		verifyTeacher(cw.getCourse().getId(), teacher.getId());
+		CourseServiceImpl.verifyCourseActive(cw.getCourse());
 		cw.setStreamPinnedAt(LocalDateTime.now());
 		classworkRepository.update(cw);
 	}
@@ -373,6 +383,7 @@ public class ClassworkServiceImpl implements ClassworkService {
 	public ClassworkEntity reuseClasswork(Integer targetCourseId, Integer sourceClassworkId, Integer targetTopicId,
 			List<Integer> selectedFileIds, MultipartFile[] extraFiles, UserEntity teacher) throws IOException {
 		verifyTeacher(targetCourseId, teacher.getId());
+		verifyCourseActive(targetCourseId);
 		ClassworkEntity source = classworkRepository.findById(sourceClassworkId);
 		if (source == null || source.getCourse() == null) {
 			throw new IllegalArgumentException("Source classwork not found.");

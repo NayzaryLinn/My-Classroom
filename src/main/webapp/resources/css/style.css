@@ -63,6 +63,11 @@
 	background: transparent;
 }
 
+html, body {
+	overflow-x: clip;
+	max-width: 100%;
+}
+
 body {
 	font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
 	background: var(--bg);
@@ -341,6 +346,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-shell {
 	display: flex;
 	min-height: calc(100vh - 64px);
+	width: 100%;
+	max-width: 100%;
 }
 
 .sidebar {
@@ -534,6 +541,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .dashboard-main {
 	flex: 1;
+	min-width: 0;
 	padding: 24px 32px;
 	max-width: 1320px;
 	width: 100%;
@@ -2149,31 +2157,32 @@ textarea.input-invalid {
 	font-weight: 600;
 }
 
-/* Teacher Grading & Student Work Review (Rosy Brown Theme) */
+/* Teacher Grading & Student Work Review */
 .grades-table-wrap {
 	padding: 0;
-	overflow-x: auto;
+	border-radius: 14px;
+	overflow: hidden;
 }
 
 .grades-table {
 	width: 100%;
 	border-collapse: collapse;
-	min-width: 640px;
 }
 
 .grades-table td {
 	border-bottom: 1px solid var(--border);
 	border-right: 1px solid var(--border);
-	padding: 12px 14px;
+	padding: 12px;
 	text-align: left;
 	vertical-align: middle;
 	font-variant-numeric: tabular-nums;
+	transition: background 0.12s ease;
 }
 
 .grades-table th {
-	border-bottom: 1px solid var(--border);
+	border-bottom: 1px solid var(--border-strong);
 	border-right: 1px solid var(--border);
-	padding: 12px 14px;
+	padding: 12px;
 	text-align: left;
 	vertical-align: top;
 }
@@ -2182,18 +2191,50 @@ textarea.input-invalid {
 	border-right: none;
 }
 
+.grades-table tbody tr:last-child td {
+	border-bottom: none;
+}
+
+.grades-table tbody tr:not(.grades-avg-row):hover td {
+	background: var(--surface-alt);
+}
+
 .grades-table thead th {
 	background: var(--surface-alt);
 	vertical-align: top;
 }
 
+.grades-table thead th.grades-student-col {
+	vertical-align: middle;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
 .grades-student-col, .grades-student-cell {
-	min-width: 220px;
+	min-width: 165px;
 	background: var(--surface);
 }
 
+.grades-student-info {
+	min-width: 0;
+}
+
+.grades-student-email {
+	overflow-wrap: anywhere;
+	line-height: 1.3;
+}
+
 .grades-cw-col {
-	min-width: 190px;
+	min-width: 0;
+}
+
+.grades-cw-date {
+	font-size: 11.5px;
+	color: var(--muted);
+	line-height: 1.3;
 }
 
 .grades-cw-title {
@@ -2201,31 +2242,93 @@ textarea.input-invalid {
 	font-size: 14px;
 	font-weight: 700;
 	color: var(--primary);
-	margin: 3px 0;
+	margin: 4px 0 3px;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	transition: color 0.15s ease;
+}
+
+.grades-cw-title:hover {
+	color: var(--primary-dark);
+}
+
+.grades-cw-cap {
+	font-size: 11.5px;
+	color: var(--muted);
 }
 
 .grades-avg-row td {
 	background: var(--surface-tint);
+	font-size: 13.5px;
+}
+
+.grades-avg-icon {
+	background: var(--primary);
+	color: #fff;
 }
 
 .grades-inline-form {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
 	gap: 6px;
 }
 
+.grades-mark-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: nowrap;
+}
+
 .grades-mark-input {
-	width: 72px !important;
-	padding: 5px 8px !important;
+	width: 58px !important;
+	padding: 5px 7px !important;
 	font-size: 13px !important;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.grades-mark-max {
+	font-size: 12px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.grades-save-btn {
+	padding: 5px 10px;
+	font-weight: 600;
+	transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.grades-save-btn:hover {
+	background: var(--primary);
+	color: #fff;
+	border-color: var(--primary);
 }
 
 .grades-cell-meta {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
-	margin-top: 6px;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.grades-review-link {
+	font-size: 11.5px;
+	font-weight: 600;
+	color: var(--primary);
+	white-space: nowrap;
+}
+
+.grades-empty-label {
+	font-size: 12px;
+	color: var(--muted);
+	opacity: 0.78;
 }
 
 .student-work-layout {
@@ -3942,6 +4045,20 @@ a.class-dropdown-item:hover {
 }
 
 @media (max-width: 640px) {
+	.grades-toolbar {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+	}
+	.grades-sort-select {
+		width: 100%;
+	}
+	.grades-table-wrap {
+		overflow-x: auto;
+	}
+	.grades-cw-col {
+		min-width: 148px;
+	}
 	.cw-file-item {
 		width: 100%;
 	}

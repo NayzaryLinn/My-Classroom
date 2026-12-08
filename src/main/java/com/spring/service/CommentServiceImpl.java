@@ -52,6 +52,7 @@ public class CommentServiceImpl implements CommentService {
 		if (course == null) {
 			throw new IllegalArgumentException("Course not found.");
 		}
+		CourseServiceImpl.verifyCourseActive(course);
 
 		CommentEntity.TargetType targetType = dto.getTargetType() != null && !dto.getTargetType().isBlank()
 				? CommentEntity.TargetType.valueOf(dto.getTargetType())
@@ -115,6 +116,7 @@ public class CommentServiceImpl implements CommentService {
 		if (!isAuthor && !isTeacher) {
 			throw new SecurityException("Not authorized to delete this comment.");
 		}
+		CourseServiceImpl.verifyCourseActive(comment.getCourse());
 		commentRepository.delete(comment);
 	}
 

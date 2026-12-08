@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${cw.title}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_11">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -25,6 +25,20 @@
 			<c:if test="${not empty errorMessage}">
 				<div class="alert alert-error">
 					<c:out value="${errorMessage}" />
+				</div>
+			</c:if>
+
+			<c:if test="${course.classStatus == 'archived'}">
+				<div class="archived-notice-bar mb-20">
+					<div>
+						<strong>This class is archived.</strong> <span class="small">All content is read-only. Creating, editing, submitting, and commenting are disabled.</span>
+					</div>
+					<c:if test="${isTeacher}">
+						<form action="${pageContext.request.contextPath}/courses/${course.id}/archive" method="post">
+							<input type="hidden" name="redirectTo" value="/courses/${course.id}/classwork/${cw.id}">
+							<button type="submit" class="btn btn-sm btn-primary">Restore Class</button>
+						</form>
+					</c:if>
 				</div>
 			</c:if>
 
@@ -59,16 +73,18 @@
 									<span class="badge"><c:out value="${empty cw.topic.name ? 'Untitled' : cw.topic.name}" /></span>
 								</c:if>
 							</div>
-							<div class="btn-group">
-								<button type="button" class="btn btn-sm btn-outline"
-									onclick="toggleModal('editCwModal')">Edit</button>
-								<form
-									action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/delete"
-									method="post"
-									onsubmit="return confirm('Delete this classwork?');">
-									<button type="submit" class="btn btn-sm btn-danger">Delete</button>
-								</form>
-							</div>
+							<c:if test="${course.classStatus != 'archived'}">
+								<div class="btn-group">
+									<button type="button" class="btn btn-sm btn-outline"
+										onclick="toggleModal('editCwModal')">Edit</button>
+									<form
+										action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/delete"
+										method="post"
+										onsubmit="return confirm('Delete this classwork?');">
+										<button type="submit" class="btn btn-sm btn-danger">Delete</button>
+									</form>
+								</div>
+							</c:if>
 						</div>
 						<h2 class="mt-12">
 							<c:out value="${cw.title}" />
@@ -358,29 +374,44 @@
 														</div>
 													</div>
 
-													<form
-														action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
-														method="post" class="form-stack mt-16">
-														<input type="hidden" name="redirectUrl"
-															value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>">
-														<div class="form-row-2">
-															<input type="number" step="0.01" min="0"
-																<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
-																name="marks" value="${sub.marks}"
-																placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
-																required> <select name="status">
-																<option value="graded"
-																	${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
-																<option value="returned"
-																	${sub.status == 'returned' ? 'selected' : ''}>Returned</option>
-															</select>
-														</div>
-														<input type="text" name="feedback"
-															value="<c:out value='${sub.feedback}'/>"
-															placeholder="Feedback to student...">
-														<button type="submit" class="btn btn-sm btn-primary">Save
-															Grade</button>
-													</form>
+													<c:choose>
+														<c:when test="${course.classStatus == 'archived'}">
+															<div class="mt-12 muted xsmall">
+																<c:choose>
+																	<c:when test="${not empty sub.marks}">
+																		Grade: <strong>${sub.marks}</strong><c:if test="${not empty cw.totalMarks}"> / ${cw.totalMarks}</c:if>
+																		<c:if test="${not empty sub.feedback}"> &bull; <c:out value="${sub.feedback}" /></c:if>
+																	</c:when>
+																	<c:otherwise>Grading is disabled while this class is archived.</c:otherwise>
+																</c:choose>
+															</div>
+														</c:when>
+														<c:otherwise>
+															<form
+																action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
+																method="post" class="form-stack mt-16">
+																<input type="hidden" name="redirectUrl"
+																	value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>">
+																<div class="form-row-2">
+																	<input type="number" step="0.01" min="0"
+																		<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
+																		name="marks" value="${sub.marks}"
+																		placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
+																		required> <select name="status">
+																		<option value="graded"
+																			${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
+																		<option value="returned"
+																			${sub.status == 'returned' ? 'selected' : ''}>Returned</option>
+																	</select>
+																</div>
+																<input type="text" name="feedback"
+																	value="<c:out value='${sub.feedback}'/>"
+																	placeholder="Feedback to student...">
+																<button type="submit" class="btn btn-sm btn-primary">Save
+																	Grade</button>
+															</form>
+														</c:otherwise>
+													</c:choose>
 												</div>
 											</c:if>
 										</c:forEach>
@@ -405,7 +436,7 @@
 									<span class="badge"><c:out value="${cw.topic.name}" /></span>
 								</c:if>
 							</div>
-							<c:if test="${isTeacher}">
+							<c:if test="${isTeacher && course.classStatus != 'archived'}">
 								<div class="btn-group">
 									<button type="button" class="btn btn-sm btn-outline"
 										onclick="toggleModal('editCwModal')">Edit</button>
@@ -525,7 +556,7 @@
 											</div>
 										</div>
 										<c:if
-											test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+											test="${course.classStatus != 'archived' && (isTeacher || cmt.user.id == sessionScope.loggedInUser.id)}">
 											<form
 												action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
 												method="post">
@@ -539,22 +570,27 @@
 							</c:otherwise>
 						</c:choose>
 
-						<c:if test="${membership.isMuted}">
-							<p class="muted small mt-12">You are muted by your teacher and cannot post comments.</p>
-						</c:if>
-						<c:if test="${!membership.isMuted}">
-							<form
-								action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-								method="post" class="comment-form mt-12">
-								<input type="hidden" name="targetType" value="classwork">
-								<input type="hidden" name="targetId" value="${cw.id}"> <input
-									type="hidden" name="redirectUrl"
-									value="/courses/${course.id}/classwork/${cw.id}"> <input
-									type="text" name="content" required
-									placeholder="Add a class comment...">
-								<button type="submit" class="btn btn-sm btn-primary">Post</button>
-							</form>
-						</c:if>
+						<c:choose>
+							<c:when test="${course.classStatus == 'archived'}">
+								<p class="muted small mt-12">Comments are disabled because this class is archived.</p>
+							</c:when>
+							<c:when test="${membership.isMuted}">
+								<p class="muted small mt-12">You are muted by your teacher and cannot post comments.</p>
+							</c:when>
+							<c:otherwise>
+								<form
+									action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+									method="post" class="comment-form mt-12">
+									<input type="hidden" name="targetType" value="classwork">
+									<input type="hidden" name="targetId" value="${cw.id}"> <input
+										type="hidden" name="redirectUrl"
+										value="/courses/${course.id}/classwork/${cw.id}"> <input
+										type="text" name="content" required
+										placeholder="Add a class comment...">
+									<button type="submit" class="btn btn-sm btn-primary">Post</button>
+								</form>
+							</c:otherwise>
+						</c:choose>
 					</div>
 				</div>
 
@@ -632,6 +668,11 @@
 											</div>
 										</c:if>
 										<c:choose>
+											<c:when test="${course.classStatus == 'archived'}">
+												<div class="alert alert-error mt-12">
+													This class is archived. Submissions and edits are disabled.
+												</div>
+											</c:when>
 											<c:when test="${membership.isMuted}">
 												<div class="alert alert-error mt-12">
 													You have been muted by your teacher and cannot resubmit or modify submissions in this class.
@@ -650,6 +691,17 @@
 												</button>
 											</c:otherwise>
 										</c:choose>
+									</c:when>
+									<c:when test="${course.classStatus == 'archived'}">
+										<c:if test="${not empty mySubmission && not empty mySubmission.comment}">
+											<div class="submitted-note-box mt-12">
+												<div class="muted xsmall mb-4">Your saved draft / answer</div>
+												<p class="small pre-wrap"><c:out value="${mySubmission.comment}" /></p>
+											</div>
+										</c:if>
+										<div class="alert alert-error mt-12">
+											This class is archived. Submissions and edits are disabled.
+										</div>
 									</c:when>
 									<c:when test="${membership.isMuted}">
 										<c:if test="${not empty mySubmission && not empty mySubmission.comment}">
@@ -764,7 +816,7 @@
 	</div>
 
 	<!-- Student Unsubmit Confirmation Modal -->
-	<c:if test="${!isTeacher && !membership.isMuted && not empty mySubmission && mySubmission.status != 'draft' && !isLocked}">
+	<c:if test="${!isTeacher && course.classStatus != 'archived' && !membership.isMuted && not empty mySubmission && mySubmission.status != 'draft' && !isLocked}">
 		<div id="unsubmitConfirmModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">
@@ -790,7 +842,7 @@
 	</c:if>
 
 	<!-- Edit Classwork Modal -->
-	<c:if test="${isTeacher}">
+	<c:if test="${isTeacher && course.classStatus != 'archived'}">
 		<div id="editCwModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">
@@ -965,6 +1017,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_11"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
 </body>
 </html>

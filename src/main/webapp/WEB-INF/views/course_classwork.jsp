@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_11">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -28,9 +28,23 @@
 				</div>
 			</c:if>
 
+			<c:if test="${course.classStatus == 'archived'}">
+				<div class="archived-notice-bar mb-20">
+					<div>
+						<strong>This class is archived.</strong> <span class="small">Classwork, submissions, and comments are read-only until restored.</span>
+					</div>
+					<c:if test="${isTeacher}">
+						<form action="${pageContext.request.contextPath}/courses/${course.id}/archive" method="post">
+							<input type="hidden" name="redirectTo" value="/courses/${course.id}/classwork">
+							<button type="submit" class="btn btn-sm btn-primary">Restore Class</button>
+						</form>
+					</c:if>
+				</div>
+			</c:if>
+
 			<div class="toolbar">
 				<h2>Classwork</h2>
-				<c:if test="${isTeacher}">
+				<c:if test="${isTeacher && course.classStatus != 'archived'}">
 					<div class="create-menu-wrap">
 						<button type="button" id="createMenuBtn"
 							class="btn btn-primary create-pill-btn"
@@ -125,7 +139,7 @@
 								href="${pageContext.request.contextPath}/courses/${course.id}/classwork?topicId=${t.id}"
 								class="${selectedTopicId == t.id ? 'fw-bold' : ''}"> <c:out
 										value="${empty t.name ? 'Untitled' : t.name}" />
-							</a> <c:if test="${isTeacher}">
+							</a> <c:if test="${isTeacher && course.classStatus != 'archived'}">
 									<form
 										action="${pageContext.request.contextPath}/courses/${course.id}/topics/${t.id}/delete"
 										method="post"
@@ -178,7 +192,7 @@
 													<c:out value="${empty t.name ? 'Untitled' : t.name}" />
 												</h3>
 											</button>
-											<c:if test="${isTeacher}">
+											<c:if test="${isTeacher && course.classStatus != 'archived'}">
 												<form
 													action="${pageContext.request.contextPath}/courses/${course.id}/topics/${t.id}/delete"
 													method="post"
@@ -241,7 +255,7 @@
 	</div>
 
 	<!-- Teacher-only Modals -->
-	<c:if test="${isTeacher}">
+	<c:if test="${isTeacher && course.classStatus != 'archived'}">
 		<!-- Topic Modal -->
 		<div id="topicModal" class="modal hidden">
 			<div class="modal-content">
@@ -548,6 +562,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_11"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
 </body>
 </html>

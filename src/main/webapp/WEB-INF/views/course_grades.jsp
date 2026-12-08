@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Grades</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_2">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -28,10 +28,24 @@
 				</div>
 			</c:if>
 
-			<div class="toolbar">
+			<c:if test="${course.classStatus == 'archived'}">
+				<div class="archived-notice-bar mb-20">
+					<div>
+						<strong>This class is archived.</strong> <span class="small">Grades and student submissions are read-only until restored.</span>
+					</div>
+					<c:if test="${isTeacher}">
+						<form action="${pageContext.request.contextPath}/courses/${course.id}/archive" method="post">
+							<input type="hidden" name="redirectTo" value="/courses/${course.id}/grades?sort=${sortMode}">
+							<button type="submit" class="btn btn-sm btn-primary">Restore Class</button>
+						</form>
+					</c:if>
+				</div>
+			</c:if>
+
+			<div class="toolbar grades-toolbar">
 				<div>
 					<h2 class="page-heading">
-						Grades —
+						Grades &mdash;
 						<c:out value="${course.courseName}" />
 					</h2>
 					<p class="muted small">Review student submissions and assign
@@ -40,7 +54,7 @@
 				<form
 					action="${pageContext.request.contextPath}/courses/${course.id}/grades"
 					method="get">
-					<select name="sort" class="todo-course-select"
+					<select name="sort" class="todo-course-select grades-sort-select"
 						onchange="this.form.submit()" aria-label="Sort students">
 						<option value="firstName"
 							${sortMode == 'firstName' ? 'selected' : ''}>Sort by
@@ -72,21 +86,20 @@
 						<table class="grades-table">
 							<thead>
 								<tr>
-									<th class="grades-student-col">Student</th>
+									<th scope="col" class="grades-student-col">Student</th>
 									<c:forEach var="cw" items="${gradableItems}">
-										<th class="grades-cw-col">
-											<div class="muted xsmall">
+										<th scope="col" class="grades-cw-col">
+											<div class="grades-cw-date">
 												<c:choose>
 													<c:when test="${not empty cw.dueDate}"><span class="js-dt">${cw.dueDate}</span></c:when>
 													<c:otherwise>No due date</c:otherwise>
 												</c:choose>
 											</div> <a
 											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades"
-											class="grades-cw-title"> <c:out value="${cw.title}" />
-										</a>
-											<div class="muted xsmall">
+											class="grades-cw-title"><c:out value="${cw.title}" /></a>
+											<div class="grades-cw-cap">
 												<c:choose>
-													<c:when test="${not empty cw.totalMarks}">out of ${cw.totalMarks}</c:when>
+													<c:when test="${not empty cw.totalMarks}">out of ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:when>
 													<c:otherwise>Ungraded</c:otherwise>
 												</c:choose>
 											</div>
@@ -99,7 +112,7 @@
 								<tr class="grades-avg-row">
 									<td class="grades-student-cell">
 										<div class="post-author">
-											<span class="avatar-circle sm" aria-hidden="true">
+											<span class="avatar-circle sm grades-avg-icon" aria-hidden="true">
 												<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 													<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
 													<circle cx="9" cy="7" r="4"></circle>
@@ -114,7 +127,7 @@
 										<td class="grades-cell"><strong>${classAverages[cw.id]}</strong>
 											<c:if
 												test="${classAverages[cw.id] != '—' && not empty cw.totalMarks}">
-												<span class="muted xsmall">/ ${cw.totalMarks}</span>
+												<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
 											</c:if></td>
 									</c:forEach>
 								</tr>
@@ -134,9 +147,9 @@
 														<span class="avatar-circle sm">${st.user.fullName.substring(0,1).toUpperCase()}</span>
 													</c:otherwise>
 												</c:choose>
-												<div>
+												<div class="grades-student-info">
 													<strong><c:out value="${st.user.fullName}" /></strong>
-													<div class="muted xsmall">
+													<div class="muted xsmall grades-student-email">
 														<c:out value="${st.user.email}" />
 													</div>
 												</div>
@@ -147,22 +160,45 @@
 											<td class="grades-cell"><c:choose>
 													<c:when
 														test="${not empty cellSub && cellSub.status != 'draft'}">
-														<form
-															action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${cellSub.id}"
-															method="post" class="grades-inline-form">
-															<input type="hidden" name="redirectUrl"
-																value="/courses/${course.id}/grades?sort=${sortMode}">
-															<input type="hidden" name="status" value="graded">
-															<input type="number" step="0.01" min="0"
-																<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
-																name="marks" value="${cellSub.marks}"
-																class="grades-mark-input"
-																placeholder="—" required>
-															<c:if test="${not empty cw.totalMarks}">
-																<span class="muted xsmall">/ ${cw.totalMarks}</span>
-															</c:if>
-															<button type="submit" class="btn btn-xs btn-outline">Save</button>
-														</form>
+														<c:choose>
+															<c:when test="${course.classStatus == 'archived'}">
+																<div class="small">
+																	<c:choose>
+																		<c:when test="${not empty cellSub.marks}">
+																			<strong>${cellSub.marks.stripTrailingZeros().toPlainString()}</strong>
+																			<c:if test="${not empty cw.totalMarks}">
+																				<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
+																			</c:if>
+																		</c:when>
+																		<c:otherwise>
+																			<span class="grades-empty-label">Not graded</span>
+																		</c:otherwise>
+																	</c:choose>
+																</div>
+															</c:when>
+															<c:otherwise>
+																<form
+																	action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${cellSub.id}"
+																	method="post" class="grades-inline-form">
+																	<input type="hidden" name="redirectUrl"
+																		value="/courses/${course.id}/grades?sort=${sortMode}">
+																	<input type="hidden" name="status" value="graded">
+																	<span class="grades-mark-field">
+																		<input type="number" step="0.01" min="0"
+																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			name="marks"
+																			value="${not empty cellSub.marks ? cellSub.marks.stripTrailingZeros().toPlainString() : ''}"
+																			class="grades-mark-input"
+																			aria-label="Marks for ${st.user.fullName} on ${cw.title}"
+																			placeholder="—" required>
+																		<c:if test="${not empty cw.totalMarks}">
+																			<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
+																		</c:if>
+																	</span>
+																	<button type="submit" class="btn btn-xs btn-outline grades-save-btn">Save</button>
+																</form>
+															</c:otherwise>
+														</c:choose>
 														<div class="grades-cell-meta">
 															<div class="badge-inline-group">
 																<span
@@ -173,11 +209,11 @@
 															</div>
 															<a
 																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades#sub-${cellSub.id}"
-																class="xsmall">Review &amp; History</a>
+																class="grades-review-link">Review &amp; History</a>
 														</div>
 													</c:when>
 													<c:otherwise>
-														<span class="muted xsmall">Not submitted</span>
+														<span class="grades-empty-label">Not submitted</span>
 													</c:otherwise>
 												</c:choose></td>
 										</c:forEach>
@@ -191,6 +227,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_5"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_2"></script>
 </body>
 </html>

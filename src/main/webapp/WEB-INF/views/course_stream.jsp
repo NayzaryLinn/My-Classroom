@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_9">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -33,8 +33,8 @@
 			<c:if test="${course.classStatus == 'archived'}">
 				<div class="archived-notice-bar mb-20">
 					<div>
-						<strong>This class is archived.</strong> <span class="small">All
-							students, announcements, classwork, and grades are preserved.</span>
+						<strong>This class is archived.</strong> <span class="small">This
+							class is read-only. All students, announcements, classwork, comments, and grades are preserved.</span>
 					</div>
 					<c:if test="${isTeacher}">
 						<form
@@ -74,20 +74,23 @@
 							action="${pageContext.request.contextPath}/courses/${course.id}/archive"
 							method="post"
 							onsubmit="return confirm('${course.classStatus == 'active' ? 'Archive this class and move it to Archived Classes?' : 'Restore this class to active classes?'}');">
+							<input type="hidden" name="redirectTo" value="/courses/${course.id}/stream">
 							<button type="submit" class="btn btn-sm btn-light">
 								${course.classStatus == 'active' ? 'Archive Class' : 'Restore Class'}
 							</button>
 						</form>
-						<button type="button" class="btn btn-sm btn-light"
-							onclick="toggleModal('editCourseModal')">
-							<svg viewBox="0 0 24 24" width="14" height="14" fill="none"
-								stroke="currentColor" stroke-width="2" stroke-linecap="round"
-								stroke-linejoin="round" aria-hidden="true">
-								<circle cx="12" cy="12" r="3"></circle>
-								<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-							</svg>
-							Class Settings
-						</button>
+						<c:if test="${course.classStatus != 'archived'}">
+							<button type="button" class="btn btn-sm btn-light"
+								onclick="toggleModal('editCourseModal')">
+								<svg viewBox="0 0 24 24" width="14" height="14" fill="none"
+									stroke="currentColor" stroke-width="2" stroke-linecap="round"
+									stroke-linejoin="round" aria-hidden="true">
+									<circle cx="12" cy="12" r="3"></circle>
+									<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+								</svg>
+								Class Settings
+							</button>
+						</c:if>
 					</div>
 				</c:if>
 			</div>
@@ -115,21 +118,23 @@
 											<c:if test="${!codeEnabled}">disabled</c:if>
 											onclick="copyClassCode('${course.courseCode}')">Copy
 											Class Code</button>
-										<form
-											action="${pageContext.request.contextPath}/courses/${course.id}/regenerate-code"
-											method="post"
-											onsubmit="return confirm('Reset class code? The old code will stop working.');">
-											<button type="submit" class="class-dropdown-item">Reset
-												Class Code</button>
-										</form>
-										<form
-											action="${pageContext.request.contextPath}/courses/${course.id}/toggle-code"
-											method="post">
-											<button type="submit"
-												class="class-dropdown-item ${codeEnabled ? 'danger-item' : ''}">
-												${codeEnabled ? 'Turn Off Class Code' : 'Turn On Class Code'}
-											</button>
-										</form>
+										<c:if test="${course.classStatus != 'archived'}">
+											<form
+												action="${pageContext.request.contextPath}/courses/${course.id}/regenerate-code"
+												method="post"
+												onsubmit="return confirm('Reset class code? The old code will stop working.');">
+												<button type="submit" class="class-dropdown-item">Reset
+													Class Code</button>
+											</form>
+											<form
+												action="${pageContext.request.contextPath}/courses/${course.id}/toggle-code"
+												method="post">
+												<button type="submit"
+													class="class-dropdown-item ${codeEnabled ? 'danger-item' : ''}">
+													${codeEnabled ? 'Turn Off Class Code' : 'Turn On Class Code'}
+												</button>
+											</form>
+										</c:if>
 									</div>
 								</div>
 							</div>
@@ -198,7 +203,7 @@
 				<div class="stream-main">
 					<div class="announcements-header mb-16">
 						<h1></h1>
-						<c:if test="${!membership.isMuted}">
+						<c:if test="${!membership.isMuted && course.classStatus != 'archived'}">
 							<button type="button" id="newAnnouncementBtn"
 								class="btn btn-primary" onclick="openAnnouncementModal()">+
 								New Announcement</button>
@@ -268,7 +273,7 @@
 														</div>
 													</div>
 													<c:if
-														test="${isTeacher || ann.postedBy.id == sessionScope.loggedInUser.id}">
+														test="${course.classStatus != 'archived' && (isTeacher || ann.postedBy.id == sessionScope.loggedInUser.id)}">
 														<div class="ann-menu-wrap">
 															<button type="button" class="kebab-btn ann-kebab-btn stream-kebab-btn"
 																onclick="toggleAnnMenu(event, ${ann.id})"
@@ -392,7 +397,7 @@
 																</div>
 															</div>
 															<c:if
-																test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+																test="${course.classStatus != 'archived' && (isTeacher || cmt.user.id == sessionScope.loggedInUser.id)}">
 																<form
 																	action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
 																	method="post">
@@ -404,13 +409,17 @@
 													</c:if>
 												</c:forEach>
 
-												<c:if test="${membership.isMuted}">
-													<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
-												</c:if>
-												<c:if test="${!membership.isMuted}">
-													<form
-														action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-														method="post" class="comment-form-pill">
+												<c:choose>
+													<c:when test="${course.classStatus == 'archived'}">
+														<p class="muted xsmall mt-8">Comments are disabled because this class is archived.</p>
+													</c:when>
+													<c:when test="${membership.isMuted}">
+														<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+													</c:when>
+													<c:otherwise>
+														<form
+															action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+															method="post" class="comment-form-pill">
 														<input type="hidden" name="targetType" value="announcement">
 														<input type="hidden" name="targetId" value="${ann.id}">
 														<c:choose>
@@ -439,7 +448,8 @@
 															</svg>
 														</button>
 													</form>
-												</c:if>
+													</c:otherwise>
+												</c:choose>
 											</div>
 										</div>
 									</c:when>
@@ -522,7 +532,7 @@
 															title="Post options" aria-label="Post options">&#8942;</button>
 														<div id="cwMenu-${cw.id}"
 															class="class-dropdown ann-dropdown stream-cw-dropdown hidden">
-															<c:if test="${isTeacher}">
+															<c:if test="${isTeacher && course.classStatus != 'archived'}">
 																<form
 																	action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/move-to-top"
 																	method="post">
@@ -598,7 +608,7 @@
 																		</div>
 																	</div>
 																	<c:if
-																		test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+																		test="${course.classStatus != 'archived' && (isTeacher || cmt.user.id == sessionScope.loggedInUser.id)}">
 																		<form
 																			action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete"
 																			method="post">
@@ -612,44 +622,49 @@
 															</c:if>
 														</c:forEach>
 
-														<c:if test="${membership.isMuted}">
-															<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
-														</c:if>
-														<c:if test="${!membership.isMuted}">
-															<form
-																action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-																method="post" class="comment-form-pill">
-																<input type="hidden" name="targetType" value="classwork">
-																<input type="hidden" name="targetId" value="${cw.id}">
-																<input type="hidden" name="redirectUrl"
-																	value="/courses/${course.id}/stream">
-																<c:choose>
-																	<c:when
-																		test="${not empty sessionScope.loggedInUser.profileImage}">
-																		<img
-																			src="${pageContext.request.contextPath}${sessionScope.loggedInUser.profileImage}"
-																			alt="${sessionScope.loggedInUser.fullName}"
-																			class="avatar-img sm">
-																	</c:when>
-																	<c:otherwise>
-																		<span class="avatar-circle sm">${sessionScope.loggedInUser.fullName.substring(0,1).toUpperCase()}</span>
-																	</c:otherwise>
-																</c:choose>
-																<input type="text" name="content" required
-																	class="comment-pill-input"
-																	placeholder="Add class comment...">
-																<button type="submit" class="comment-send-btn"
-																	title="Send comment" aria-label="Send comment">
-																	<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-																		stroke="currentColor" stroke-width="1.8"
-																		stroke-linecap="round" stroke-linejoin="round"
-																		aria-hidden="true">
-																		<line x1="22" y1="2" x2="11" y2="13"></line>
-																		<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-																	</svg>
-																</button>
-															</form>
-														</c:if>
+														<c:choose>
+															<c:when test="${course.classStatus == 'archived'}">
+																<p class="muted xsmall mt-8">Comments are disabled because this class is archived.</p>
+															</c:when>
+															<c:when test="${membership.isMuted}">
+																<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+															</c:when>
+															<c:otherwise>
+																<form
+																	action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+																	method="post" class="comment-form-pill">
+																	<input type="hidden" name="targetType" value="classwork">
+																	<input type="hidden" name="targetId" value="${cw.id}">
+																	<input type="hidden" name="redirectUrl"
+																		value="/courses/${course.id}/stream">
+																	<c:choose>
+																		<c:when
+																			test="${not empty sessionScope.loggedInUser.profileImage}">
+																			<img
+																				src="${pageContext.request.contextPath}${sessionScope.loggedInUser.profileImage}"
+																				alt="${sessionScope.loggedInUser.fullName}"
+																				class="avatar-img sm">
+																		</c:when>
+																		<c:otherwise>
+																			<span class="avatar-circle sm">${sessionScope.loggedInUser.fullName.substring(0,1).toUpperCase()}</span>
+																		</c:otherwise>
+																	</c:choose>
+																	<input type="text" name="content" required
+																		class="comment-pill-input"
+																		placeholder="Add class comment...">
+																	<button type="submit" class="comment-send-btn"
+																		title="Send comment" aria-label="Send comment">
+																		<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+																			stroke="currentColor" stroke-width="1.8"
+																			stroke-linecap="round" stroke-linejoin="round"
+																			aria-hidden="true">
+																			<line x1="22" y1="2" x2="11" y2="13"></line>
+																			<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+																		</svg>
+																	</button>
+																</form>
+															</c:otherwise>
+														</c:choose>
 													</div>
 												</div>
 											</c:if>
@@ -665,7 +680,7 @@
 	</div>
 
 	<!-- New Announcement Modal (Post) -->
-	<c:if test="${!membership.isMuted}">
+	<c:if test="${!membership.isMuted && course.classStatus != 'archived'}">
 		<div id="newAnnouncementModal" class="modal hidden">
 			<div class="modal-content announce-modal-content">
 				<div class="modal-header">
@@ -725,7 +740,7 @@
 	</c:if>
 
 	<!-- Class Settings Modal -->
-	<c:if test="${isTeacher}">
+	<c:if test="${isTeacher && course.classStatus != 'archived'}">
 		<div id="editCourseModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">
@@ -778,6 +793,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_9"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
 </body>
 </html>

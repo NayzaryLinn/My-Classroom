@@ -118,6 +118,13 @@ public class CourseServiceImpl implements CourseService {
 		return course;
 	}
 
+	public static void verifyCourseActive(CourseEntity course) {
+		if (course == null || course.getClassStatus() == CourseEntity.ClassStatus.archived) {
+			throw new IllegalStateException(
+					"This class is archived and read-only. Restore the class to make changes.");
+		}
+	}
+
 	@Override
 	public CourseEntity updateCourse(Integer courseId, CourseDTO dto, MultipartFile classImageFile,
 			UserEntity currentUser) throws IOException {
@@ -125,8 +132,9 @@ public class CourseServiceImpl implements CourseService {
 		if (member == null || member.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only course teachers can update course details.");
 		}
-		validateCourseFields(dto);
 		CourseEntity course = courseRepository.findById(courseId);
+		verifyCourseActive(course);
+		validateCourseFields(dto);
 		course.setCourseName(dto.getCourseName().trim());
 		course.setSection(ValidationUtils.trimToNull(dto.getSection()));
 		course.setSubject(ValidationUtils.trimToNull(dto.getSubject()));
@@ -148,6 +156,7 @@ public class CourseServiceImpl implements CourseService {
 			throw new SecurityException("Only teachers can manage or reset the course code.");
 		}
 		CourseEntity course = courseRepository.findById(courseId);
+		verifyCourseActive(course);
 		course.setCourseCode(generateUniqueCourseCode());
 		course.setCodeEnabled(true);
 		courseRepository.update(course);
@@ -161,6 +170,7 @@ public class CourseServiceImpl implements CourseService {
 			throw new SecurityException("Only teachers can manage the course code.");
 		}
 		CourseEntity course = courseRepository.findById(courseId);
+		verifyCourseActive(course);
 		boolean currentlyEnabled = !Boolean.FALSE.equals(course.getCodeEnabled());
 		course.setCodeEnabled(!currentlyEnabled);
 		courseRepository.update(course);
@@ -283,6 +293,7 @@ public class CourseServiceImpl implements CourseService {
 			throw new IllegalArgumentException("Please enter a valid user email.");
 		}
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
+		verifyCourseActive(course);
 		String email = dto.getInvitedEmail().trim().toLowerCase();
 		UserEntity existingUser = userRepository.findByEmail(email);
 		if (existingUser == null) {
@@ -342,6 +353,7 @@ public class CourseServiceImpl implements CourseService {
 				|| inv.getStatus() != InvitationEntity.InvitationStatus.pending) {
 			throw new IllegalArgumentException("Invalid or expired invitation.");
 		}
+		verifyCourseActive(inv.getCourse());
 		inv.setStatus(InvitationEntity.InvitationStatus.accepted);
 		inv.setInvitedUser(user);
 		inv.setRespondedAt(LocalDateTime.now());
@@ -404,6 +416,7 @@ public class CourseServiceImpl implements CourseService {
 		if (inv != null) {
 			CourseMemberEntity membership = getActiveMembership(inv.getCourse().getId(), teacher.getId());
 			if (membership != null && membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher) {
+				verifyCourseActive(inv.getCourse());
 				inv.setStatus(InvitationEntity.InvitationStatus.cancelled);
 				inv.setRespondedAt(LocalDateTime.now());
 				courseRepository.saveOrUpdateInvitation(inv);
@@ -420,6 +433,7 @@ public class CourseServiceImpl implements CourseService {
 		CourseMemberEntity target = courseRepository.findMemberById(memberId);
 		if (target != null && target.getCourse().getId().equals(courseId)
 				&& !Boolean.TRUE.equals(target.getIsOwner())) {
+			verifyCourseActive(target.getCourse());
 			target.setStatus(CourseMemberEntity.MemberStatus.removed);
 			target.setRemovedAt(LocalDateTime.now());
 			courseRepository.saveOrUpdateMember(target);
@@ -435,6 +449,7 @@ public class CourseServiceImpl implements CourseService {
 		CourseMemberEntity target = courseRepository.findMemberById(memberId);
 		if (target != null && target.getCourse().getId().equals(courseId)
 				&& target.getMemberRole() == CourseMemberEntity.MemberRole.student) {
+			verifyCourseActive(target.getCourse());
 			target.setIsMuted(!Boolean.TRUE.equals(target.getIsMuted()));
 			courseRepository.saveOrUpdateMember(target);
 		}

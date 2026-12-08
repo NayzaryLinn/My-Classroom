@@ -73,7 +73,7 @@
 					title="Options" aria-label="Options">&#8942;</button>
 				<div id="cwCardMenu-${cwItem.id}"
 					class="class-dropdown ann-dropdown stream-cw-dropdown hidden">
-					<c:if test="${isTeacher}">
+					<c:if test="${isTeacher && course.classStatus != 'archived'}">
 						<a
 							href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cwItem.id}?edit=true<c:if test='${not empty selectedTopicId}'>&topicId=${selectedTopicId}</c:if>"
 							class="class-dropdown-item">Edit</a>
@@ -81,7 +81,7 @@
 					<button type="button" class="class-dropdown-item"
 						onclick="copyClassworkLink('${pageContext.request.contextPath}/courses/${course.id}/classwork/${cwItem.id}', 'cwCardMenu-${cwItem.id}', 'cw-meta-${cwItem.id}')">Copy
 						link</button>
-					<c:if test="${isTeacher}">
+					<c:if test="${isTeacher && course.classStatus != 'archived'}">
 						<form
 							action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cwItem.id}/delete"
 							method="post"
@@ -186,7 +186,7 @@
 											<div class="comment-text"><c:out value="${cmt.content}" /></div>
 										</div>
 									</div>
-									<c:if test="${isTeacher || cmt.user.id == sessionScope.loggedInUser.id}">
+									<c:if test="${course.classStatus != 'archived' && (isTeacher || cmt.user.id == sessionScope.loggedInUser.id)}">
 										<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/${cmt.id}/delete" method="post">
 											<input type="hidden" name="redirectUrl"
 												value="/courses/${course.id}/classwork<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>">
@@ -197,20 +197,25 @@
 							</c:forEach>
 						</div>
 					</c:if>
-					<c:if test="${membership.isMuted}">
-						<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
-					</c:if>
-					<c:if test="${!membership.isMuted}">
-						<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
-							method="post" class="comment-form mt-8">
-							<input type="hidden" name="targetType" value="classwork">
-							<input type="hidden" name="targetId" value="${cwItem.id}">
-							<input type="hidden" name="redirectUrl"
-								value="/courses/${course.id}/classwork<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>">
-							<input type="text" name="content" required placeholder="Add a comment on this question...">
-							<button type="submit" class="btn btn-sm btn-primary">Post</button>
-						</form>
-					</c:if>
+					<c:choose>
+						<c:when test="${course.classStatus == 'archived'}">
+							<p class="muted xsmall mt-8">Comments are disabled because this class is archived.</p>
+						</c:when>
+						<c:when test="${membership.isMuted}">
+							<p class="muted xsmall mt-8">You are muted and cannot post comments.</p>
+						</c:when>
+						<c:otherwise>
+							<form action="${pageContext.request.contextPath}/courses/${course.id}/comments/add"
+								method="post" class="comment-form mt-8">
+								<input type="hidden" name="targetType" value="classwork">
+								<input type="hidden" name="targetId" value="${cwItem.id}">
+								<input type="hidden" name="redirectUrl"
+									value="/courses/${course.id}/classwork<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>">
+								<input type="text" name="content" required placeholder="Add a comment on this question...">
+								<button type="submit" class="btn btn-sm btn-primary">Post</button>
+							</form>
+						</c:otherwise>
+					</c:choose>
 				</div>
 				<div class="cw-type-footer">
 					<a

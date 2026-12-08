@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - People</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -29,8 +29,22 @@
 					</div>
 				</c:if>
 
+				<c:if test="${course.classStatus == 'archived'}">
+					<div class="archived-notice-bar mb-20">
+						<div>
+							<strong>This class is archived.</strong> <span class="small">Member management is disabled until restored.</span>
+						</div>
+						<c:if test="${isTeacher}">
+							<form action="${pageContext.request.contextPath}/courses/${course.id}/archive" method="post">
+								<input type="hidden" name="redirectTo" value="/courses/${course.id}/people">
+								<button type="submit" class="btn btn-sm btn-primary">Restore Class</button>
+							</form>
+						</c:if>
+					</div>
+				</c:if>
+
 				<!-- Invite Form for Teachers Only -->
-				<c:if test="${isTeacher}">
+				<c:if test="${isTeacher && course.classStatus != 'archived'}">
 					<div class="card mb-20">
 						<h3>Invite People</h3>
 						<form
@@ -155,7 +169,7 @@
 											</div>
 										</div>
 									</div>
-									<c:if test="${isTeacher}">
+									<c:if test="${isTeacher && course.classStatus != 'archived'}">
 										<div class="btn-group">
 											<form
 												action="${pageContext.request.contextPath}/courses/${course.id}/members/${s.id}/mute"
@@ -180,6 +194,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_5"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
 </body>
 </html>

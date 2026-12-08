@@ -54,6 +54,7 @@ public class SubmissionServiceImpl implements SubmissionService {
 			throw new SecurityException(
 					"You have been muted by your teacher and cannot submit or resubmit assignments.");
 		}
+		CourseServiceImpl.verifyCourseActive(cw.getCourse());
 
 		LocalDateTime now = LocalDateTime.now();
 		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
@@ -220,6 +221,7 @@ public class SubmissionServiceImpl implements SubmissionService {
 		if (Boolean.TRUE.equals(membership.getIsMuted())) {
 			throw new SecurityException("You have been muted by your teacher and cannot modify submissions.");
 		}
+		CourseServiceImpl.verifyCourseActive(cw.getCourse());
 
 		SubmissionEntity submission = submissionRepository.findByClassworkAndStudent(classworkId, student.getId());
 		if (submission == null || submission.getStatus() == SubmissionEntity.SubmissionStatus.draft) {
@@ -268,6 +270,7 @@ public class SubmissionServiceImpl implements SubmissionService {
 				|| m.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only teachers can grade submissions.");
 		}
+		CourseServiceImpl.verifyCourseActive(submission.getClasswork().getCourse());
 		if (dto.getMarks() == null || dto.getMarks().compareTo(BigDecimal.ZERO) < 0) {
 			throw new IllegalArgumentException("Marks must be 0 or greater.");
 		}

@@ -46,6 +46,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		validateAnnouncementFields(dto);
 		CourseEntity course = courseRepository.findById(dto.getCourseId());
+		CourseServiceImpl.verifyCourseActive(course);
 		AnnouncementEntity announcement = new AnnouncementEntity();
 		announcement.setCourse(course);
 		announcement.setPostedBy(author);
@@ -119,6 +120,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
 			throw new SecurityException("Not authorized to edit this announcement.");
 		}
+		CourseServiceImpl.verifyCourseActive(announcement.getCourse());
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		if (!isAuthor && !isTeacher) {
@@ -145,6 +147,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
 			throw new SecurityException("Not authorized to delete this announcement.");
 		}
+		CourseServiceImpl.verifyCourseActive(announcement.getCourse());
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		if (!isAuthor && !isTeacher) {
@@ -165,6 +168,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 				|| membership.getMemberRole() != CourseMemberEntity.MemberRole.teacher) {
 			throw new SecurityException("Only course teachers can reorder stream posts.");
 		}
+		CourseServiceImpl.verifyCourseActive(announcement.getCourse());
 		announcement.setStreamPinnedAt(LocalDateTime.now());
 		announcementRepository.update(announcement);
 	}
