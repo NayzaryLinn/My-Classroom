@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${cw.title}" /> - Classwork</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -111,10 +111,20 @@
 						<c:if test="${not empty cw.files}">
 							<div class="attachment-list mt-12">
 								<c:forEach var="f" items="${cw.files}">
-									<a href="${pageContext.request.contextPath}${f.fileUrl}"
-										target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
-											value="${f.fileName}" />
-									</a>
+									<c:choose>
+										<c:when test="${course.classStatus == 'archived'}">
+											<span class="attachment-chip is-disabled" aria-disabled="true"
+												title="File access is disabled while this class is archived"><jsp:include
+													page="fragments/file_icon.jsp" /> <c:out
+													value="${f.fileName}" /> (Archived)</span>
+										</c:when>
+										<c:otherwise>
+											<a href="${pageContext.request.contextPath}${f.fileUrl}"
+												target="_blank" class="attachment-chip"><jsp:include
+													page="fragments/file_icon.jsp" /> <c:out
+													value="${f.fileName}" /> </a>
+										</c:otherwise>
+									</c:choose>
 								</c:forEach>
 							</div>
 						</c:if>
@@ -180,13 +190,13 @@
 												<div class="roster-grade">
 													<c:choose>
 														<c:when test="${not empty stSub && not empty stSub.marks}">
-															<strong>${stSub.marks}</strong><c:if
-																test="${not empty cw.totalMarks}"> / ${cw.totalMarks}</c:if>
+															<strong>${stSub.marks.stripTrailingZeros().toPlainString()}</strong><c:if
+																test="${not empty cw.totalMarks}">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>
 														</c:when>
 														<c:otherwise>
-															<span class="muted">___</span><c:if
+															<span class="muted">-</span><c:if
 																test="${not empty cw.totalMarks}">
-																<span class="muted xsmall"> / ${cw.totalMarks}</span>
+																<span class="muted xsmall">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
 															</c:if>
 														</c:otherwise>
 													</c:choose>
@@ -230,7 +240,11 @@
 								<form
 									action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}"
 									method="get" class="todo-filter-bar mt-16">
-									<input type="hidden" name="view" value="work"> <select
+									<input type="hidden" name="view" value="work">
+									<c:if test="${not empty fromSource}">
+										<input type="hidden" name="from" value="${fromSource}">
+									</c:if>
+									<select
 										name="status" class="todo-course-select"
 										onchange="this.form.submit()">
 										<option value="all" ${statusFilter == 'all' ? 'selected' : ''}>All
@@ -242,8 +256,6 @@
 											submissions</option>
 										<option value="graded"
 											${statusFilter == 'graded' ? 'selected' : ''}>Graded</option>
-										<option value="returned"
-											${statusFilter == 'returned' ? 'selected' : ''}>Returned</option>
 									</select>
 								</form>
 							</div>
@@ -320,11 +332,19 @@
 													</c:if>
 
 													<div class="mt-12">
+														<c:set var="subTsCount" value="0" />
+														<c:if test="${not empty subHistory}">
+															<c:forEach var="hc" items="${subHistory}">
+																<c:if test="${hc.actionType == 'submitted' || hc.actionType == 'resubmitted'}">
+																	<c:set var="subTsCount" value="${subTsCount + 1}" />
+																</c:if>
+															</c:forEach>
+														</c:if>
 														<button type="button" class="btn btn-xs btn-outline"
 															onclick="toggleElement('history-work-${sub.id}')">
 															View Submission History
 														</button>
-														<div id="history-work-${sub.id}" class="history-panel hidden mt-8">
+														<div id="history-work-${sub.id}" class="history-panel ${subTsCount > 2 ? 'history-panel-scrollable' : ''} hidden mt-8">
 															<div class="history-timeline history-timestamps-only">
 																<c:set var="tsCount" value="0" />
 																<c:if test="${not empty subHistory}">
@@ -379,7 +399,7 @@
 															<div class="mt-12 muted xsmall">
 																<c:choose>
 																	<c:when test="${not empty sub.marks}">
-																		Grade: <strong>${sub.marks}</strong><c:if test="${not empty cw.totalMarks}"> / ${cw.totalMarks}</c:if>
+																		Grade: <strong>${sub.marks.stripTrailingZeros().toPlainString()}</strong><c:if test="${not empty cw.totalMarks}"> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>
 																		<c:if test="${not empty sub.feedback}"> &bull; <c:out value="${sub.feedback}" /></c:if>
 																	</c:when>
 																	<c:otherwise>Grading is disabled while this class is archived.</c:otherwise>
@@ -387,29 +407,73 @@
 															</div>
 														</c:when>
 														<c:otherwise>
-															<form
-																action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
-																method="post" class="form-stack mt-16">
-																<input type="hidden" name="redirectUrl"
-																	value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>">
-																<div class="form-row-2">
-																	<input type="number" step="0.01" min="0"
-																		<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks}"</c:if>
-																		name="marks" value="${sub.marks}"
-																		placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks}</c:if>"
-																		required> <select name="status">
-																		<option value="graded"
-																			${sub.status == 'graded' ? 'selected' : ''}>Graded</option>
-																		<option value="returned"
-																			${sub.status == 'returned' ? 'selected' : ''}>Returned</option>
-																	</select>
-																</div>
-																<input type="text" name="feedback"
-																	value="<c:out value='${sub.feedback}'/>"
-																	placeholder="Feedback to student...">
-																<button type="submit" class="btn btn-sm btn-primary">Save
-																	Grade</button>
-															</form>
+															<c:choose>
+																<c:when test="${not empty sub.marks}">
+																	<div id="workGradeSaved-${sub.id}" class="work-grade-saved mt-16">
+																		<div class="work-grade-summary">
+																			<span class="muted xsmall">Marks:</span>
+																			<strong>${sub.marks.stripTrailingZeros().toPlainString()}</strong><c:if test="${not empty cw.totalMarks}"><span class="muted xsmall"> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if>
+																			<c:if test="${not empty sub.feedback}">
+																				<div class="muted xsmall mt-4">Feedback: <c:out value="${sub.feedback}" /></div>
+																			</c:if>
+																		</div>
+																		<div class="work-done-row mt-12">
+																			<button type="button" class="btn btn-sm btn-outline work-done-btn">Done</button>
+																			<div class="ann-menu-wrap">
+																				<button type="button" class="kebab-btn ann-kebab-btn"
+																					onclick="toggleStreamMenu(event, 'workGradeMenu-${sub.id}')"
+																					title="Grade options" aria-label="Grade options">&#8942;</button>
+																				<div id="workGradeMenu-${sub.id}" class="class-dropdown ann-dropdown hidden">
+																					<button type="button" class="class-dropdown-item"
+																						onclick="openWorkGradeEdit(${sub.id})">Edit</button>
+																				</div>
+																			</div>
+																		</div>
+																	</div>
+																	<form id="workGradeEditForm-${sub.id}"
+																		action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
+																		method="post" class="form-stack mt-16 hidden">
+																		<input type="hidden" name="redirectUrl"
+																			value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>#sub-${sub.id}">
+																		<input type="hidden" name="status" value="graded">
+																		<input id="workMarkInput-${sub.id}" type="number" step="0.01" min="0"
+																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			name="marks"
+																			value="${sub.marks.stripTrailingZeros().toPlainString()}"
+																			data-saved-marks="${sub.marks.stripTrailingZeros().toPlainString()}"
+																			placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>"
+																			required>
+																		<input id="workFeedbackInput-${sub.id}" type="text" name="feedback"
+																			value="<c:out value='${sub.feedback}'/>"
+																			data-saved-feedback="<c:out value='${sub.feedback}'/>"
+																			placeholder="Feedback to student...">
+																		<div class="btn-group">
+																			<button type="submit" class="btn btn-sm btn-primary">Save Grade</button>
+																			<button type="button" class="btn btn-sm btn-ghost"
+																				onclick="cancelWorkGradeEdit(${sub.id})">Cancel</button>
+																		</div>
+																	</form>
+																</c:when>
+																<c:otherwise>
+																	<form
+																		action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${sub.id}"
+																		method="post" class="form-stack mt-16">
+																		<input type="hidden" name="redirectUrl"
+																			value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>#sub-${sub.id}">
+																		<input type="hidden" name="status" value="graded">
+																		<input type="number" step="0.01" min="0"
+																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			name="marks" value=""
+																			placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>"
+																			required>
+																		<input type="text" name="feedback"
+																			value="<c:out value='${sub.feedback}'/>"
+																			placeholder="Feedback to student...">
+																		<button type="submit" class="btn btn-sm btn-primary">Save
+																			Grade</button>
+																	</form>
+																</c:otherwise>
+															</c:choose>
 														</c:otherwise>
 													</c:choose>
 												</div>
@@ -516,10 +580,20 @@
 								</div>
 								<div class="attachment-list">
 									<c:forEach var="f" items="${cw.files}">
-										<a href="${pageContext.request.contextPath}${f.fileUrl}"
-											target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
-												value="${f.fileName}" />
-										</a>
+										<c:choose>
+											<c:when test="${course.classStatus == 'archived'}">
+												<span class="attachment-chip is-disabled" aria-disabled="true"
+													title="File access is disabled while this class is archived"><jsp:include
+														page="fragments/file_icon.jsp" /> <c:out
+														value="${f.fileName}" /> (Archived)</span>
+											</c:when>
+											<c:otherwise>
+												<a href="${pageContext.request.contextPath}${f.fileUrl}"
+													target="_blank" class="attachment-chip"><jsp:include
+														page="fragments/file_icon.jsp" /> <c:out
+														value="${f.fileName}" /> </a>
+											</c:otherwise>
+										</c:choose>
 									</c:forEach>
 								</div>
 							</div>
@@ -1017,6 +1091,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

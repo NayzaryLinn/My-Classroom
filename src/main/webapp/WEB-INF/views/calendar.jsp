@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calendar - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -87,16 +87,15 @@
 						grade.</p>
 					<c:choose>
 						<c:when test="${empty scheduledItems}">
-							<p class="muted small">No scheduled assignments with due
-								dates.</p>
+							<p class="muted small">No upcoming scheduled work.</p>
 						</c:when>
 						<c:otherwise>
-							<ul class="clean-list">
+							<ul class="clean-list calendar-agenda-list ${scheduledItems.size() > 5 ? 'calendar-agenda-scrollable' : ''}">
 								<c:forEach var="cw" items="${scheduledItems}">
 									<li class="calendar-agenda-item">
 										<div class="form-row-between">
 											<span class="badge">${cw.type}</span> <span
-												class="muted xsmall"><c:out
+												class="muted xsmall calendar-agenda-course"><c:out
 													value="${cw.course.courseName}" /></span>
 										</div> <a
 										href="${pageContext.request.contextPath}/courses/${cw.course.id}/classwork/${cw.id}?from=calendar"
@@ -114,6 +113,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_5"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

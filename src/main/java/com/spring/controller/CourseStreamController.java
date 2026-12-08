@@ -121,6 +121,7 @@ public class CourseStreamController {
 		}
 		model.addAttribute("activeTab", "stream");
 		model.addAttribute("activeCourses", courseService.getActiveCourses(user.getId()));
+		model.addAttribute("archivedCourses", courseService.getArchivedCourses(user.getId()));
 		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
 		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
 		model.addAttribute("announcements", announcements);

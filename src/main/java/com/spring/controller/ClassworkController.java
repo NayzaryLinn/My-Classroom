@@ -196,6 +196,15 @@ public class ClassworkController {
 			redirectAttributes.addFlashAttribute("errorMessage", "Classwork not found.");
 			return "redirect:/courses/" + courseId + "/classwork";
 		}
+		if (cw.getCourse().getClassStatus() == CourseEntity.ClassStatus.archived
+				&& cw.getType() == ClassworkEntity.ClassworkType.material) {
+			redirectAttributes.addFlashAttribute("errorMessage",
+					"This class is archived. Material interaction is disabled until restored.");
+			if ("stream".equalsIgnoreCase(from)) {
+				return "redirect:/courses/" + courseId + "/stream";
+			}
+			return "redirect:/courses/" + courseId + "/classwork";
+		}
 
 		model.addAttribute("course", cw.getCourse());
 		model.addAttribute("membership", membership);

@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_12">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -50,7 +50,7 @@
 			</c:if>
 
 			<!-- Course Hero Banner -->
-			<div class="stream-banner"
+			<div class="stream-banner ${course.classStatus == 'archived' ? 'banner-archived' : ''}"
 				<c:if test="${not empty course.classImage}">
                  style="background-image: linear-gradient(rgba(15, 23, 42, 0.56), rgba(15, 23, 42, 0.76)), url('${pageContext.request.contextPath}${course.classImage}'); background-size: cover; background-position: center;"
              </c:if>>
@@ -314,10 +314,21 @@
 													<c:if test="${not empty ann.files}">
 														<div class="attachment-list">
 															<c:forEach var="f" items="${ann.files}">
-																<a href="${pageContext.request.contextPath}${f.fileUrl}"
-																	target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
-																		value="${f.fileName}" />
-																</a>
+																<c:choose>
+																	<c:when test="${course.classStatus == 'archived'}">
+																		<span class="attachment-chip is-disabled"
+																			aria-disabled="true"
+																			title="File access is disabled while this class is archived"><jsp:include
+																				page="fragments/file_icon.jsp" /> <c:out
+																				value="${f.fileName}" /> (Archived)</span>
+																	</c:when>
+																	<c:otherwise>
+																		<a href="${pageContext.request.contextPath}${f.fileUrl}"
+																			target="_blank" class="attachment-chip"><jsp:include
+																				page="fragments/file_icon.jsp" /> <c:out
+																				value="${f.fileName}" /> </a>
+																	</c:otherwise>
+																</c:choose>
 															</c:forEach>
 														</div>
 													</c:if>
@@ -468,9 +479,14 @@
 										<div class="card announcement-card stream-cw-card mb-16">
 											<div class="stream-cw-row">
 												<div class="stream-cw-header">
+													<c:set var="materialArchivedLocked"
+														value="${course.classStatus == 'archived' && cw.type == 'material'}" />
+													<c:set var="cwStreamHref"
+														value="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?from=stream" />
 													<a
-														href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?from=stream"
-														class="stream-cw-main-link">
+														href="${materialArchivedLocked ? '#archived-readonly' : cwStreamHref}"
+														class="stream-cw-main-link ${materialArchivedLocked ? 'is-disabled' : ''}"
+														<c:if test="${materialArchivedLocked}">tabindex="-1" aria-disabled="true" title="Material interaction is disabled while this class is archived" onclick="return false;"</c:if>>
 														<span class="stream-cw-icon stream-cw-icon-${cw.type}" aria-hidden="true">
 															<c:choose>
 																<c:when test="${cw.type == 'material'}">
@@ -551,10 +567,21 @@
 												<c:if test="${not empty cw.files}">
 													<div class="stream-cw-files">
 														<c:forEach var="f" items="${cw.files}">
-															<a href="${pageContext.request.contextPath}${f.fileUrl}"
-																target="_blank" class="attachment-chip"><jsp:include page="fragments/file_icon.jsp" /> <c:out
-																	value="${f.fileName}" />
-															</a>
+															<c:choose>
+																<c:when test="${course.classStatus == 'archived'}">
+																	<span class="attachment-chip is-disabled"
+																		aria-disabled="true"
+																		title="File access is disabled while this class is archived"><jsp:include
+																			page="fragments/file_icon.jsp" /> <c:out
+																			value="${f.fileName}" /> (Archived)</span>
+																</c:when>
+																<c:otherwise>
+																	<a href="${pageContext.request.contextPath}${f.fileUrl}"
+																		target="_blank" class="attachment-chip"><jsp:include
+																			page="fragments/file_icon.jsp" /> <c:out
+																			value="${f.fileName}" /> </a>
+																</c:otherwise>
+															</c:choose>
 														</c:forEach>
 													</div>
 												</c:if>
@@ -793,6 +820,6 @@
 		</div>
 	</c:if>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_12"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

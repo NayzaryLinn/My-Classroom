@@ -81,7 +81,8 @@ public class GradesController {
 				Map<Integer, SubmissionEntity> row = submissionGrid.get(st.getUser().getId());
 				if (row != null) {
 					SubmissionEntity sub = row.get(cw.getId());
-					if (sub != null && sub.getMarks() != null) {
+					if (sub != null && sub.getStatus() != SubmissionEntity.SubmissionStatus.draft
+							&& sub.getMarks() != null) {
 						marksList.add(sub.getMarks());
 					}
 				}

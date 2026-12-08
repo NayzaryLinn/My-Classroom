@@ -9,6 +9,10 @@ function toggleModal(modalId) {
                     clearFormErrors(form);
                 }
             });
+            const focusTarget = el.querySelector('input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(.close-btn)');
+            if (focusTarget && typeof focusTarget.focus === 'function') {
+                setTimeout(function() { focusTarget.focus(); }, 20);
+            }
         }
     }
 }
@@ -17,6 +21,15 @@ function toggleElement(elementId) {
     const el = document.getElementById(elementId);
     if (el) {
         el.classList.toggle('hidden');
+    }
+}
+
+function toggleTodoGroup(elementId, btn) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const isNowHidden = el.classList.toggle('hidden');
+    if (btn) {
+        btn.setAttribute('aria-expanded', String(!isNowHidden));
     }
 }
 
@@ -60,6 +73,11 @@ function closeAllDropdowns(exceptId) {
     });
     document.querySelectorAll('.ann-dropdown').forEach(function(menu) {
         if (menu.id !== exceptId) menu.classList.add('hidden');
+    });
+    document.querySelectorAll('.grades-cell-kebab[aria-expanded="true"], .kebab-btn[aria-expanded="true"]').forEach(function(b) {
+        if (!exceptId || !b.nextElementSibling || b.nextElementSibling.id !== exceptId) {
+            b.setAttribute('aria-expanded', 'false');
+        }
     });
 }
 
@@ -235,6 +253,89 @@ function toggleStreamMenu(event, menuId) {
     closeAllDropdowns(menuId);
     const target = document.getElementById(menuId);
     if (target) target.classList.toggle('hidden');
+}
+
+function toggleGradeCellMenu(event, menuId) {
+    if (event) event.stopPropagation();
+    closeAllDropdowns(menuId);
+    const menu = document.getElementById(menuId);
+    if (!menu) return;
+    const isNowHidden = menu.classList.toggle('hidden');
+    const btn = event && event.currentTarget ? event.currentTarget : null;
+    if (btn) btn.setAttribute('aria-expanded', String(!isNowHidden));
+    if (!isNowHidden && btn && typeof btn.getBoundingClientRect === 'function') {
+        const rect = btn.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.right = 'auto';
+        menu.style.bottom = 'auto';
+        const menuW = menu.offsetWidth || 150;
+        const menuH = menu.offsetHeight || 84;
+        const left = Math.max(8, Math.min(rect.right - menuW, (window.innerWidth || 1200) - menuW - 8));
+        const spaceBelow = (window.innerHeight || 800) - rect.bottom;
+        const top = spaceBelow < menuH + 10 ? Math.max(8, rect.top - menuH - 4) : rect.bottom + 4;
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+    }
+}
+
+function openGradeCellEdit(gradeKey) {
+    const menu = document.getElementById('gradeCellMenu-' + gradeKey);
+    if (menu) menu.classList.add('hidden');
+    const saved = document.getElementById('gradeSavedView-' + gradeKey);
+    const form = document.getElementById('gradeEditForm-' + gradeKey);
+    if (saved) saved.classList.add('hidden');
+    if (form) {
+        form.classList.remove('hidden');
+        const inp = document.getElementById('gradeMarkInput-' + gradeKey);
+        if (inp) {
+            inp.focus();
+            if (typeof inp.select === 'function') inp.select();
+        }
+    }
+}
+
+function cancelGradeCellEdit(gradeKey) {
+    const saved = document.getElementById('gradeSavedView-' + gradeKey);
+    const form = document.getElementById('gradeEditForm-' + gradeKey);
+    const inp = document.getElementById('gradeMarkInput-' + gradeKey);
+    if (inp && inp.dataset && inp.dataset.savedMarks !== undefined) {
+        inp.value = inp.dataset.savedMarks;
+        if (typeof clearFieldError === 'function') clearFieldError(inp);
+    }
+    if (form) form.classList.add('hidden');
+    if (saved) saved.classList.remove('hidden');
+}
+
+function openWorkGradeEdit(subId) {
+    const menu = document.getElementById('workGradeMenu-' + subId);
+    if (menu) menu.classList.add('hidden');
+    const saved = document.getElementById('workGradeSaved-' + subId);
+    const form = document.getElementById('workGradeEditForm-' + subId);
+    if (saved) saved.classList.add('hidden');
+    if (form) {
+        form.classList.remove('hidden');
+        const inp = document.getElementById('workMarkInput-' + subId);
+        if (inp) {
+            inp.focus();
+            if (typeof inp.select === 'function') inp.select();
+        }
+    }
+}
+
+function cancelWorkGradeEdit(subId) {
+    const saved = document.getElementById('workGradeSaved-' + subId);
+    const form = document.getElementById('workGradeEditForm-' + subId);
+    const inp = document.getElementById('workMarkInput-' + subId);
+    if (inp && inp.dataset && inp.dataset.savedMarks !== undefined) {
+        inp.value = inp.dataset.savedMarks;
+        if (typeof clearFieldError === 'function') clearFieldError(inp);
+    }
+    const fb = document.getElementById('workFeedbackInput-' + subId);
+    if (fb && fb.dataset && fb.dataset.savedFeedback !== undefined) {
+        fb.value = fb.dataset.savedFeedback;
+    }
+    if (form) form.classList.add('hidden');
+    if (saved) saved.classList.remove('hidden');
 }
 
 function copyStreamItemLink(relativePath, menuId) {
@@ -1054,7 +1155,7 @@ function formatIsoTimestamps() {
     const todayM = now.getMonth() + 1;
     const todayD = now.getDate();
 
-    document.querySelectorAll('.js-dt, .js-dt-sec, .js-dt-stream').forEach(function(el) {
+    document.querySelectorAll('.js-dt, .js-dt-sec, .js-dt-stream, .js-dt-date').forEach(function(el) {
         const raw = el.textContent ? el.textContent.trim() : '';
         const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(raw);
         if (!m) return;
@@ -1069,7 +1170,9 @@ function formatIsoTimestamps() {
         const ampm = hour >= 12 ? 'PM' : 'AM';
         hour = hour % 12 || 12;
 
-        if (el.classList.contains('js-dt-stream')) {
+        if (el.classList.contains('js-dt-date')) {
+            el.textContent = monthName + ' ' + day + ', ' + m[1];
+        } else if (el.classList.contains('js-dt-stream')) {
             if (yearNum === todayY && monthNum === todayM && day === todayD) {
                 el.textContent = hour + ':' + minute + ' ' + ampm;
             } else if (yearNum === todayY) {
@@ -1483,6 +1586,19 @@ function handleFormFieldCorrection(form, el) {
             }
         }
     }
+    if (el.name === 'marks' && !el.disabled && /\/grade\/\d+$/.test(form.getAttribute('action') || '')) {
+        const rawGrade = el.value.trim();
+        if (rawGrade !== '') {
+            const numGrade = Number(rawGrade);
+            const maxAttr = el.getAttribute('max');
+            const maxPoints = (maxAttr !== null && maxAttr !== '') ? Number(maxAttr) : null;
+            if (!Number.isFinite(numGrade) || numGrade < 0) {
+                showFieldError(el, 'Enter a valid mark (0 or greater).');
+            } else if (maxPoints !== null && Number.isFinite(maxPoints) && numGrade > maxPoints) {
+                showFieldError(el, 'Marks cannot exceed ' + maxPoints + '.');
+            }
+        }
+    }
     if (form.id === 'profilePasswordForm') {
         ['currentPassword', 'newPassword', 'confirmPassword'].forEach(function(id) {
             const f = form.querySelector('#' + id);
@@ -1648,6 +1764,11 @@ function initPasswordToggles() {
 document.addEventListener('DOMContentLoaded', function() {
     formatIsoTimestamps();
     collapseAllClassworkCards();
+    document.querySelectorAll('.grades-table-wrap').forEach(function(wrap) {
+        wrap.addEventListener('scroll', function() {
+            closeAllDropdowns();
+        }, { passive: true });
+    });
     const editTypeSelect = document.querySelector('#editCwModal select[name="type"]');
     if (editTypeSelect) {
         onEditClassworkTypeChange(editTypeSelect.value);
@@ -1716,5 +1837,11 @@ document.addEventListener('keydown', function(event) {
         document.querySelectorAll('.modal:not(.hidden)').forEach(function(m) {
             m.classList.add('hidden');
         });
+        const sidebar = document.getElementById('dashboardSidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        if (sidebar && sidebar.classList.contains('open')) {
+            sidebar.classList.remove('open');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
     }
 });

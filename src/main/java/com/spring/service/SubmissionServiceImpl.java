@@ -284,8 +284,7 @@ public class SubmissionServiceImpl implements SubmissionService {
 		submission.setFeedback(dto.getFeedback());
 		submission.setGradedBy(teacher);
 		submission.setGradedAt(LocalDateTime.now());
-		submission.setStatus("returned".equalsIgnoreCase(dto.getStatus()) ? SubmissionEntity.SubmissionStatus.returned
-				: SubmissionEntity.SubmissionStatus.graded);
+		submission.setStatus(SubmissionEntity.SubmissionStatus.graded);
 
 		submissionRepository.saveOrUpdate(submission);
 		return submission;

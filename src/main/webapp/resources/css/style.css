@@ -780,7 +780,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
 }
 
 input::placeholder, textarea::placeholder {
-	color: #7B899D;
+	color: #5B6B80;
 }
 
 input:focus, select:focus, textarea:focus {
@@ -1093,6 +1093,7 @@ textarea.input-invalid {
 	font-size: 13px;
 	display: flex;
 	justify-content: center;
+	flex-wrap: wrap;
 	gap: 10px;
 }
 
@@ -1199,6 +1200,15 @@ textarea.input-invalid {
 	font-weight: 700;
 	display: block;
 	margin-bottom: 3px;
+	overflow-wrap: anywhere;
+	border-radius: 4px;
+}
+
+.course-card-banner a:focus-visible,
+.stream-banner a:focus-visible,
+.stream-banner button:focus-visible {
+	outline: 2px solid rgba(255, 255, 255, 0.92);
+	outline-offset: 2px;
 }
 
 .course-card-sub {
@@ -1283,6 +1293,17 @@ textarea.input-invalid {
 	text-align: center;
 }
 
+.empty-state h3 {
+	margin-bottom: 6px;
+}
+
+.empty-state p {
+	max-width: 48ch;
+	margin: 0 auto;
+	color: var(--muted);
+	font-size: 14px;
+}
+
 /* Archived Notice Banner */
 .archived-notice-bar {
 	display: flex;
@@ -1359,7 +1380,7 @@ textarea.input-invalid {
 
 .calendar-cell.other-month {
 	background: var(--bg);
-	color: #94A3B8;
+	color: #5E6E82;
 }
 
 .calendar-cell.today .calendar-day-num {
@@ -1408,10 +1429,35 @@ textarea.input-invalid {
 }
 
 .calendar-agenda-item {
-	padding: 10px;
+	padding: 10px 12px;
 	border: 1px solid var(--border);
 	border-radius: 10px;
 	background: var(--surface-tint);
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.calendar-agenda-item:hover {
+	border-color: var(--border-strong);
+	background: var(--surface-tint-hover);
+}
+
+.calendar-agenda-course {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	text-align: right;
+}
+
+.calendar-agenda-list {
+	margin: 0;
+	gap: 8px;
+}
+
+.calendar-agenda-list.calendar-agenda-scrollable {
+	max-height: 440px;
+	overflow-y: auto;
+	padding-right: 4px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--brand-200) var(--surface-alt);
 }
 
 /* Stream & Classwork Layouts */
@@ -1424,8 +1470,13 @@ textarea.input-invalid {
 	display: flex;
 	justify-content: space-between;
 	align-items: flex-end;
+	gap: 16px;
 	min-height: 165px;
 	box-shadow: 0 6px 20px rgba(21, 41, 70, 0.12);
+}
+
+.stream-banner.banner-archived {
+	background: linear-gradient(135deg, #475569, #64748B);
 }
 
 .stream-layout {
@@ -2057,6 +2108,16 @@ textarea.input-invalid {
 
 .todo-group-toggle {
 	cursor: pointer;
+	transition: background 0.15s ease;
+}
+
+.todo-group-chevron {
+	display: inline-block;
+	transition: transform 0.2s ease;
+}
+
+.todo-group-toggle[aria-expanded="false"] .todo-group-chevron {
+	transform: rotate(-90deg);
 }
 
 .todo-group-toggle:hover {
@@ -2161,11 +2222,36 @@ textarea.input-invalid {
 .grades-table-wrap {
 	padding: 0;
 	border-radius: 14px;
-	overflow: hidden;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: thin;
+	scrollbar-color: var(--brand-200) var(--surface-alt);
+}
+
+.grades-table-wrap::-webkit-scrollbar {
+	height: 10px;
+}
+
+.grades-table-wrap::-webkit-scrollbar-track {
+	background: var(--surface-alt);
+	border-top: 1px solid var(--border);
+	border-bottom-left-radius: 14px;
+	border-bottom-right-radius: 14px;
+}
+
+.grades-table-wrap::-webkit-scrollbar-thumb {
+	background: var(--brand-200);
+	border-radius: 999px;
+	border: 2px solid var(--surface-alt);
+}
+
+.grades-table-wrap::-webkit-scrollbar-thumb:hover {
+	background: var(--primary);
 }
 
 .grades-table {
 	width: 100%;
+	min-width: max-content;
 	border-collapse: collapse;
 }
 
@@ -2214,7 +2300,7 @@ textarea.input-invalid {
 }
 
 .grades-student-col, .grades-student-cell {
-	min-width: 165px;
+	min-width: 210px;
 	background: var(--surface);
 }
 
@@ -2228,7 +2314,12 @@ textarea.input-invalid {
 }
 
 .grades-cw-col {
-	min-width: 0;
+	min-width: 185px;
+	text-align: center !important;
+}
+
+.grades-table td.grades-cell {
+	text-align: center;
 }
 
 .grades-cw-date {
@@ -2263,6 +2354,10 @@ textarea.input-invalid {
 	font-size: 13.5px;
 }
 
+.grades-avg-row td.grades-cell {
+	text-align: center;
+}
+
 .grades-avg-icon {
 	background: var(--primary);
 	color: #fff;
@@ -2271,7 +2366,7 @@ textarea.input-invalid {
 .grades-inline-form {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: center;
 	flex-wrap: wrap;
 	gap: 6px;
 }
@@ -2312,7 +2407,7 @@ textarea.input-invalid {
 .grades-cell-meta {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: center;
 	flex-wrap: wrap;
 	gap: 6px;
 	margin-top: 8px;
@@ -2329,6 +2424,77 @@ textarea.input-invalid {
 	font-size: 12px;
 	color: var(--muted);
 	opacity: 0.78;
+}
+
+.grades-score-fraction,
+.grades-avg-score {
+	font-size: 13.5px;
+	font-weight: 600;
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.grades-saved-row {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+
+.grades-cell-kebab {
+	width: 28px;
+	height: 28px;
+	font-size: 16px;
+}
+
+.grades-cell-dropdown {
+	z-index: 250;
+	min-width: 148px;
+}
+
+.grades-edit-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.grades-cancel-btn {
+	padding: 4px 6px;
+	line-height: 1;
+}
+
+.grades-unsubmitted-dash {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+/* Scrollable View Submission History (>2 entries) & Done/Edit grade row */
+.history-panel.history-panel-scrollable {
+	max-height: 86px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: var(--brand-200) var(--surface-alt);
+}
+
+.work-grade-saved {
+	border-top: 1px solid var(--border);
+	padding-top: 12px;
+}
+
+.work-done-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.work-done-btn {
+	background: var(--success-bg);
+	color: var(--success-text);
+	border-color: rgba(29, 99, 62, 0.25);
+	font-weight: 600;
+	cursor: default;
 }
 
 .student-work-layout {
@@ -2482,10 +2648,52 @@ textarea.input-invalid {
 	align-items: start;
 }
 
+.topics-sidebar {
+	position: sticky;
+	top: 88px;
+	max-height: calc(100vh - 112px);
+	overflow-y: auto;
+}
+
+.topics-sidebar h4 {
+	margin-bottom: 10px;
+}
+
+.topics-sidebar .clean-list {
+	gap: 4px;
+}
+
+.topics-sidebar .clean-list a {
+	display: block;
+	padding: 7px 10px;
+	border-radius: 8px;
+	color: var(--text);
+	font-size: 13.5px;
+	transition: background 0.15s ease, color 0.15s ease;
+	overflow-wrap: anywhere;
+}
+
+.topics-sidebar .clean-list a:hover {
+	background: var(--surface-tint);
+	color: var(--primary);
+	text-decoration: none;
+}
+
+.topics-sidebar .clean-list a.fw-bold {
+	background: var(--surface-tint);
+	color: var(--primary);
+}
+
 .topic-nav-row {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	gap: 6px;
+}
+
+.topic-nav-row > a {
+	flex: 1;
+	min-width: 0;
 }
 
 .cw-title-link {
@@ -2559,6 +2767,12 @@ textarea.input-invalid {
 	gap: 12px;
 	padding: 10px 0;
 	border-bottom: 1px solid var(--border);
+}
+
+.person-row > div,
+.person-row .post-author > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .person-row:last-child {
@@ -3021,6 +3235,14 @@ a.class-dropdown-item:hover {
 	align-items: center;
 	gap: 10px;
 	flex-shrink: 0;
+}
+
+.cw-type-header-date,
+.js-dt,
+.js-dt-date,
+.js-dt-stream,
+.notif-count-badge {
+	font-variant-numeric: tabular-nums;
 }
 
 .cw-type-header-date {
@@ -3771,14 +3993,20 @@ a.class-dropdown-item:hover {
 	.sidebar {
 		position: fixed;
 		left: 0;
-		top: 64px;
-		height: calc(100vh - 64px);
+		top: 0;
+		height: 100vh;
 		width: var(--sidebar-width);
-		padding: 14px 12px 14px 10px;
+		padding: 18px 12px 18px 10px;
+		z-index: 130;
+		box-shadow: 4px 0 24px rgba(15, 23, 42, 0.16);
 		transform: translateX(-100%);
 	}
 	.sidebar.open {
 		transform: translateX(0);
+	}
+	.sidebar-backdrop {
+		inset: 0;
+		z-index: 125;
 	}
 	.dashboard-main {
 		padding: 20px 16px;
@@ -3789,14 +4017,48 @@ a.class-dropdown-item:hover {
 	.stream-layout, .classwork-layout, .detail-layout, .form-row-2 {
 		grid-template-columns: 1fr;
 	}
+	.topics-sidebar {
+		position: static;
+		max-height: none;
+	}
 }
 
 @media ( max-width : 640px) {
+	.navbar:has(.navbar-tabs) {
+		height: auto;
+		min-height: 60px;
+		flex-wrap: wrap;
+		padding: 8px 14px 0;
+		row-gap: 6px;
+	}
+	.navbar:has(.navbar-tabs) .navbar-tabs {
+		order: 3;
+		flex: 1 0 100%;
+		border-top: 1px solid var(--border);
+		justify-content: space-around;
+		gap: 2px;
+		margin: 0 -14px;
+		padding: 0 8px;
+	}
+	.navbar:has(.navbar-tabs) .tab-link {
+		padding: 11px 10px;
+	}
 	.stream-banner {
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 14px;
 		padding: 22px 20px;
+	}
+	.toolbar .btn-group {
+		flex-wrap: wrap;
+	}
+	.calendar-month-title {
+		min-width: 140px;
+		font-size: 18px;
+	}
+	.calendar-course-select {
+		min-width: 0;
+		width: 100%;
 	}
 	.invite-form-row {
 		grid-template-columns: 1fr;
@@ -4057,7 +4319,7 @@ a.class-dropdown-item:hover {
 		overflow-x: auto;
 	}
 	.grades-cw-col {
-		min-width: 148px;
+		min-width: 165px;
 	}
 	.cw-file-item {
 		width: 100%;
@@ -4105,4 +4367,19 @@ a.class-dropdown-item:hover {
 .cw-card-comments-list {
 	display: flex;
 	flex-direction: column;
+}
+
+.attachment-chip.is-disabled,
+.cw-type-footer-link.is-disabled,
+.stream-cw-main-link.is-disabled {
+	opacity: 0.65;
+	cursor: not-allowed;
+	pointer-events: none;
+	text-decoration: none;
+}
+
+.attachment-chip.is-disabled {
+	background: var(--surface-alt);
+	color: var(--muted);
+	border-color: var(--border);
 }

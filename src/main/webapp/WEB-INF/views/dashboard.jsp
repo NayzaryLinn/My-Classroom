@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>All Class - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -251,6 +251,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_8"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

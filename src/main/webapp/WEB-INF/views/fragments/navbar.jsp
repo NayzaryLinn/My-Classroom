@@ -162,30 +162,30 @@
 		<div class="modal-content">
 			<div class="modal-header">
 				<h3>Create Class</h3>
-				<button type="button" class="close-btn"
+				<button type="button" class="close-btn" aria-label="Close modal"
 					onclick="toggleModal('createModal')">&times;</button>
 			</div>
 			<form action="${pageContext.request.contextPath}/courses/create"
 				method="post" enctype="multipart/form-data" class="form-stack">
 				<div class="form-group">
-					<label>Class Name *</label> <input type="text" name="courseName"
+					<label for="createCourseName">Class Name *</label> <input id="createCourseName" type="text" name="courseName"
 						required placeholder="e.g., Enterprise Java Development">
 				</div>
 				<div class="form-group">
-					<label>Section</label> <input type="text" name="section"
+					<label for="createCourseSection">Section</label> <input id="createCourseSection" type="text" name="section"
 						placeholder="e.g., Batch 23 - Section A">
 				</div>
 				<div class="form-group">
-					<label>Subject</label> <input type="text" name="subject"
+					<label for="createCourseSubject">Subject</label> <input id="createCourseSubject" type="text" name="subject"
 						placeholder="e.g., Software Engineering">
 				</div>
 				<div class="form-group">
-					<label>Description</label>
-					<textarea name="description" rows="3"
+					<label for="createCourseDesc">Description</label>
+					<textarea id="createCourseDesc" name="description" rows="3"
 						placeholder="Course syllabus overview..."></textarea>
 				</div>
 				<div class="form-group">
-					<label>Class Banner Image (optional)</label> <input type="file"
+					<label for="createCourseBanner">Class Banner Image (optional)</label> <input id="createCourseBanner" type="file"
 						name="classImageFile" accept="image/*">
 				</div>
 				<div class="modal-actions">
@@ -202,13 +202,13 @@
 		<div class="modal-content">
 			<div class="modal-header">
 				<h3>Join Class</h3>
-				<button type="button" class="close-btn"
+				<button type="button" class="close-btn" aria-label="Close modal"
 					onclick="toggleModal('joinModal')">&times;</button>
 			</div>
 			<form action="${pageContext.request.contextPath}/courses/join"
 				method="post" class="form-stack">
 				<div class="form-group">
-					<label>Class Code</label> <input type="text" name="courseCode"
+					<label for="joinCourseCode">Class Code</label> <input id="joinCourseCode" type="text" name="courseCode"
 						required placeholder="Ask your teacher for the class code">
 				</div>
 				<div class="modal-actions">

@@ -126,7 +126,7 @@
 
 		<!-- Archived Classes Accordion (Separate from Active Classes) -->
 		<c:set var="archivedOpen"
-			value="${(empty course && filterMode == 'archived') || (not empty course && course.classStatus == 'archived')}" />
+			value="${not empty archivedCourses || (empty course && filterMode == 'archived') || (not empty course && course.classStatus == 'archived')}" />
 		<div class="sidebar-group">
 			<button type="button"
 				class="sidebar-link sidebar-accordion-btn ${archivedOpen ? 'open' : ''}"

@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile Settings - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_6">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -51,6 +51,7 @@
 							</c:otherwise>
 						</c:choose>
 						<button type="button" class="avatar-edit-badge"
+							onclick="event.stopPropagation(); document.getElementById('profileImageFile').click()"
 							aria-label="Edit profile picture" title="Edit profile picture">
 							<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 								<path d="M12 20h9"></path>
@@ -115,7 +116,7 @@
 							</div>
 
 							<div class="form-group">
-								<label>Email Address</label> <input type="email"
+								<label for="profileEmail">Email Address</label> <input id="profileEmail" type="email"
 									value="<c:out value='${user.email}'/>" disabled>
 							</div>
 
@@ -154,6 +155,7 @@
 							<div class="form-group">
 								<label for="currentPassword">Current Password *</label> <input
 									type="password" id="currentPassword" name="currentPassword"
+									autocomplete="current-password"
 									placeholder="Enter your current password">
 							</div>
 
@@ -161,11 +163,13 @@
 								<div class="form-group">
 									<label for="newPassword">New Password (min. 6 chars) *</label>
 									<input type="password" id="newPassword" name="newPassword"
+										autocomplete="new-password"
 										placeholder="Enter new password">
 								</div>
 								<div class="form-group">
 									<label for="confirmPassword">Confirm New Password *</label> <input
 										type="password" id="confirmPassword" name="confirmPassword"
+										autocomplete="new-password"
 										placeholder="Confirm new password">
 								</div>
 							</div>
@@ -183,6 +187,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_7"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

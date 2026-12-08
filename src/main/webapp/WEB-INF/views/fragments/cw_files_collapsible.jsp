@@ -27,11 +27,23 @@
 							<div class="cw-collapse-panel cw-file-body">
 								<div class="cw-collapse-inner">
 									<div class="cw-file-body-actions">
-										<a href="${pageContext.request.contextPath}${f.fileUrl}"
-											target="_blank" class="attachment-chip cw-file-open-link">
-											<jsp:include page="file_icon.jsp" />
-											<span>Open <c:out value="${f.fileName}" /></span>
-										</a>
+										<c:choose>
+											<c:when test="${course.classStatus == 'archived'}">
+												<span class="attachment-chip cw-file-open-link is-disabled"
+													aria-disabled="true"
+													title="File access is disabled while this class is archived">
+													<jsp:include page="file_icon.jsp" />
+													<span><c:out value="${f.fileName}" /> (Archived)</span>
+												</span>
+											</c:when>
+											<c:otherwise>
+												<a href="${pageContext.request.contextPath}${f.fileUrl}"
+													target="_blank" class="attachment-chip cw-file-open-link">
+													<jsp:include page="file_icon.jsp" />
+													<span>Open <c:out value="${f.fileName}" /></span>
+												</a>
+											</c:otherwise>
+										</c:choose>
 									</div>
 								</div>
 							</div>

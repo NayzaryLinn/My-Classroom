@@ -108,9 +108,18 @@
 					<jsp:include page="cw_files_collapsible.jsp" />
 				</div>
 				<div class="cw-type-footer">
-					<a
-						href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cwItem.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
-						class="cw-type-footer-link">View material</a>
+					<c:choose>
+						<c:when test="${course.classStatus == 'archived'}">
+							<span class="cw-type-footer-link is-disabled" aria-disabled="true"
+								title="Material interaction is disabled while this class is archived">Material
+								read-only (Archived)</span>
+						</c:when>
+						<c:otherwise>
+							<a
+								href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cwItem.id}<c:if test='${not empty selectedTopicId}'>?topicId=${selectedTopicId}</c:if>"
+								class="cw-type-footer-link">View material</a>
+						</c:otherwise>
+					</c:choose>
 				</div>
 			</c:when>
 

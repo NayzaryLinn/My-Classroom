@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import javax.servlet.http.HttpSession;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
@@ -61,12 +62,15 @@ public class CalendarController {
 		LocalDate gridStart = firstOfMonth.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
 		LocalDate gridEnd = currentMonth.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY));
 
+		LocalDateTime now = LocalDateTime.now();
 		Map<LocalDate, List<ClassworkEntity>> itemsByDate = new HashMap<>();
 		List<ClassworkEntity> scheduledItems = new ArrayList<>();
 		for (ClassworkEntity cw : allItems) {
 			if (cw.getDueDate() != null) {
-				scheduledItems.add(cw);
 				itemsByDate.computeIfAbsent(cw.getDueDate().toLocalDate(), k -> new ArrayList<>()).add(cw);
+				if (!cw.getDueDate().isBefore(now)) {
+					scheduledItems.add(cw);
+				}
 			}
 		}
 

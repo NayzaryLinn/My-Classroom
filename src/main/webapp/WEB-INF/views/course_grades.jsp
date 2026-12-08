@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><c:out value="${course.courseName}" /> - Grades</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_2">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -86,12 +86,12 @@
 						<table class="grades-table">
 							<thead>
 								<tr>
-									<th scope="col" class="grades-student-col">Student</th>
+									<th scope="col" class="grades-student-col" aria-label="Student name"></th>
 									<c:forEach var="cw" items="${gradableItems}">
 										<th scope="col" class="grades-cw-col">
 											<div class="grades-cw-date">
 												<c:choose>
-													<c:when test="${not empty cw.dueDate}"><span class="js-dt">${cw.dueDate}</span></c:when>
+													<c:when test="${not empty cw.dueDate}"><span class="js-dt-date">${cw.dueDate}</span></c:when>
 													<c:otherwise>No due date</c:otherwise>
 												</c:choose>
 											</div> <a
@@ -124,11 +124,9 @@
 										</div>
 									</td>
 									<c:forEach var="cw" items="${gradableItems}">
-										<td class="grades-cell"><strong>${classAverages[cw.id]}</strong>
-											<c:if
-												test="${classAverages[cw.id] != '—' && not empty cw.totalMarks}">
-												<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
-											</c:if></td>
+										<td class="grades-cell">
+											<span class="grades-avg-score">${classAverages[cw.id] == '—' ? '-' : classAverages[cw.id]}<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
+										</td>
 									</c:forEach>
 								</tr>
 
@@ -157,23 +155,61 @@
 										</td>
 										<c:forEach var="cw" items="${gradableItems}">
 											<c:set var="cellSub" value="${submissionGrid[st.user.id][cw.id]}" />
+											<c:set var="gradeKey" value="${st.user.id}-${cw.id}" />
 											<td class="grades-cell"><c:choose>
 													<c:when
 														test="${not empty cellSub && cellSub.status != 'draft'}">
 														<c:choose>
+															<c:when test="${not empty cellSub.marks}">
+																<div id="gradeSavedView-${gradeKey}" class="grades-saved-row">
+																	<span class="grades-score-fraction">${cellSub.marks.stripTrailingZeros().toPlainString()}<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
+																	<c:if test="${course.classStatus != 'archived'}">
+																		<div class="ann-menu-wrap">
+																			<button type="button" class="kebab-btn ann-kebab-btn grades-cell-kebab"
+																				onclick="toggleGradeCellMenu(event, 'gradeCellMenu-${gradeKey}')"
+																				title="Grade options" aria-label="Grade options" aria-expanded="false">&#8942;</button>
+																			<div id="gradeCellMenu-${gradeKey}"
+																				class="class-dropdown ann-dropdown grades-cell-dropdown hidden">
+																				<button type="button" class="class-dropdown-item"
+																					onclick="openGradeCellEdit('${gradeKey}')">Edit</button>
+																				<a
+																					href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades#sub-${cellSub.id}"
+																					class="class-dropdown-item">Review Work</a>
+																			</div>
+																		</div>
+																	</c:if>
+																</div>
+																<c:if test="${course.classStatus != 'archived'}">
+																	<form id="gradeEditForm-${gradeKey}"
+																		action="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}/grade/${cellSub.id}"
+																		method="post" class="grades-inline-form hidden">
+																		<input type="hidden" name="redirectUrl"
+																			value="/courses/${course.id}/grades?sort=${sortMode}">
+																		<input type="hidden" name="status" value="graded">
+																		<span class="grades-mark-field">
+																			<input id="gradeMarkInput-${gradeKey}" type="number" step="0.01" min="0"
+																				<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																				name="marks"
+																				value="${cellSub.marks.stripTrailingZeros().toPlainString()}"
+																				data-saved-marks="${cellSub.marks.stripTrailingZeros().toPlainString()}"
+																				class="grades-mark-input"
+																				aria-label="Marks for ${st.user.fullName} on ${cw.title}"
+																				placeholder="-" required>
+																			<c:if test="${not empty cw.totalMarks}">
+																				<span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
+																			</c:if>
+																		</span>
+																		<div class="grades-edit-actions">
+																			<button type="submit" class="btn btn-xs btn-outline grades-save-btn">Save</button>
+																			<button type="button" class="btn btn-xs btn-ghost grades-cancel-btn"
+																				onclick="cancelGradeCellEdit('${gradeKey}')" title="Cancel">&times;</button>
+																		</div>
+																	</form>
+																</c:if>
+															</c:when>
 															<c:when test="${course.classStatus == 'archived'}">
 																<div class="small">
-																	<c:choose>
-																		<c:when test="${not empty cellSub.marks}">
-																			<strong>${cellSub.marks.stripTrailingZeros().toPlainString()}</strong>
-																			<c:if test="${not empty cw.totalMarks}">
-																				<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
-																			</c:if>
-																		</c:when>
-																		<c:otherwise>
-																			<span class="grades-empty-label">Not graded</span>
-																		</c:otherwise>
-																	</c:choose>
+																	<span class="grades-score-fraction">-<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
 																</div>
 															</c:when>
 															<c:otherwise>
@@ -186,13 +222,12 @@
 																	<span class="grades-mark-field">
 																		<input type="number" step="0.01" min="0"
 																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
-																			name="marks"
-																			value="${not empty cellSub.marks ? cellSub.marks.stripTrailingZeros().toPlainString() : ''}"
+																			name="marks" value=""
 																			class="grades-mark-input"
 																			aria-label="Marks for ${st.user.fullName} on ${cw.title}"
-																			placeholder="—" required>
+																			placeholder="-" required>
 																		<c:if test="${not empty cw.totalMarks}">
-																			<span class="grades-mark-max">/ ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
+																			<span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
 																		</c:if>
 																	</span>
 																	<button type="submit" class="btn btn-xs btn-outline grades-save-btn">Save</button>
@@ -207,13 +242,15 @@
 																	<span class="badge badge-danger">Late</span>
 																</c:if>
 															</div>
-															<a
-																href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades#sub-${cellSub.id}"
-																class="grades-review-link">Review &amp; History</a>
+															<c:if test="${empty cellSub.marks || course.classStatus == 'archived'}">
+																<a
+																	href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades#sub-${cellSub.id}"
+																	class="grades-review-link">Review Work</a>
+															</c:if>
 														</div>
 													</c:when>
 													<c:otherwise>
-														<span class="grades-empty-label">Not submitted</span>
+														<span class="grades-unsubmitted-dash" title="Not submitted">-</span>
 													</c:otherwise>
 												</c:choose></td>
 										</c:forEach>
@@ -227,6 +264,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_2"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>

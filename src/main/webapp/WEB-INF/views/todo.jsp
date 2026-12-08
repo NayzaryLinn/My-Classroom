@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>To-do - MyClassroom</title>
 <link rel="stylesheet"
-	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261207_5">
+	href="${pageContext.request.contextPath}/resources/css/style.css?v=20261208_7">
 </head>
 <body>
 	<jsp:include page="fragments/navbar.jsp" />
@@ -172,11 +172,11 @@
 					<c:when test="${activeTab == 'assigned'}">
 						<!-- Assigned Category (grouped by No due date, This week, Next week, Later) -->
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle"
-								onclick="toggleElement('todoNoDueList')">
+							<button type="button" class="todo-group-toggle" aria-expanded="true"
+								onclick="toggleTodoGroup('todoNoDueList', this)">
 								<span>No due date</span> <span class="todo-group-right">
 									<span class="todo-group-count">${noDueDateItems.size()}</span>
-									<span>&#9662;</span>
+									<span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
 							<div id="todoNoDueList" class="todo-group-list">
@@ -213,10 +213,10 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle"
-								onclick="toggleElement('todoThisWeekList')">
+							<button type="button" class="todo-group-toggle" aria-expanded="true"
+								onclick="toggleTodoGroup('todoThisWeekList', this)">
 								<span>This week</span> <span class="todo-group-right"> <span
-									class="todo-group-count">${thisWeekItems.size()}</span> <span>&#9662;</span>
+									class="todo-group-count">${thisWeekItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
 							<div id="todoThisWeekList" class="todo-group-list">
@@ -253,10 +253,10 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle"
-								onclick="toggleElement('todoNextWeekList')">
+							<button type="button" class="todo-group-toggle" aria-expanded="true"
+								onclick="toggleTodoGroup('todoNextWeekList', this)">
 								<span>Next week</span> <span class="todo-group-right"> <span
-									class="todo-group-count">${nextWeekItems.size()}</span> <span>&#9662;</span>
+									class="todo-group-count">${nextWeekItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
 							<div id="todoNextWeekList" class="todo-group-list">
@@ -293,10 +293,10 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle"
-								onclick="toggleElement('todoLaterList')">
+							<button type="button" class="todo-group-toggle" aria-expanded="true"
+								onclick="toggleTodoGroup('todoLaterList', this)">
 								<span>Later</span> <span class="todo-group-right"> <span
-									class="todo-group-count">${laterItems.size()}</span> <span>&#9662;</span>
+									class="todo-group-count">${laterItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
 							<div id="todoLaterList" class="todo-group-list">
@@ -422,6 +422,6 @@
 		</main>
 	</div>
 
-	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261207_5"></script>
+	<script src="${pageContext.request.contextPath}/resources/js/app.js?v=20261208_7"></script>
 </body>
 </html>
