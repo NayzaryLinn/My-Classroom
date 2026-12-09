@@ -65,6 +65,11 @@ public class SubmissionServiceImpl implements SubmissionService {
 
 		SubmissionEntity submission = submissionRepository.findByClassworkAndStudent(classworkId, student.getId());
 		boolean isNew = (submission == null);
+		if (!isNew && (submission.getStatus() == SubmissionEntity.SubmissionStatus.graded
+				|| submission.getMarks() != null)) {
+			throw new IllegalStateException(
+					"This submission has already been graded and can no longer be edited or resubmitted.");
+		}
 		if (isNew) {
 			submission = new SubmissionEntity();
 			submission.setClasswork(cw);
@@ -227,6 +232,10 @@ public class SubmissionServiceImpl implements SubmissionService {
 		if (submission == null || submission.getStatus() == SubmissionEntity.SubmissionStatus.draft) {
 			throw new IllegalStateException("This assignment is not currently submitted.");
 		}
+		if (submission.getStatus() == SubmissionEntity.SubmissionStatus.graded || submission.getMarks() != null) {
+			throw new IllegalStateException(
+					"Cannot unsubmit because this submission has already been graded.");
+		}
 
 		LocalDateTime now = LocalDateTime.now();
 		boolean isLate = cw.getDueDate() != null && now.isAfter(cw.getDueDate());
@@ -274,10 +283,12 @@ public class SubmissionServiceImpl implements SubmissionService {
 		if (dto.getMarks() == null || dto.getMarks().compareTo(BigDecimal.ZERO) < 0) {
 			throw new IllegalArgumentException("Marks must be 0 or greater.");
 		}
-		if (submission.getClasswork().getTotalMarks() != null
-				&& dto.getMarks().compareTo(submission.getClasswork().getTotalMarks()) > 0) {
+		BigDecimal effectiveMaxMarks = submission.getClasswork().getTotalMarks() != null
+				? submission.getClasswork().getTotalMarks()
+				: BigDecimal.valueOf(100);
+		if (dto.getMarks().compareTo(effectiveMaxMarks) > 0) {
 			throw new IllegalArgumentException("Marks cannot exceed total points ("
-					+ submission.getClasswork().getTotalMarks().stripTrailingZeros().toPlainString() + ").");
+					+ effectiveMaxMarks.stripTrailingZeros().toPlainString() + ").");
 		}
 
 		submission.setMarks(dto.getMarks());

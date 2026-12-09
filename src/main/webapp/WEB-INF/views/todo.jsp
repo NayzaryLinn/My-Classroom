@@ -105,7 +105,7 @@
 							<c:if test="${not empty selectedTodo.classwork.topic}"> • Topic: <c:out
 									value="${empty selectedTodo.classwork.topic.name ? 'Untitled' : selectedTodo.classwork.topic.name}" />
 							</c:if>
-							<c:if test="${not empty selectedTodo.classwork.totalMarks}"> • ${selectedTodo.classwork.totalMarks} points</c:if>
+							<c:if test="${not empty selectedTodo.classwork.totalMarks}"> • ${selectedTodo.classwork.totalMarks.stripTrailingZeros().toPlainString()} points</c:if>
 							<c:choose>
 								<c:when test="${not empty selectedTodo.classwork.dueDate}"> • Due: <span class="js-dt">${selectedTodo.classwork.dueDate}</span></c:when>
 								<c:otherwise> • No due date</c:otherwise>
@@ -132,9 +132,9 @@
 
 						<c:if
 							test="${not empty selectedTodo.submission && not empty selectedTodo.submission.marks}">
+							<c:set var="todoDetailMax" value="${not empty selectedTodo.classwork.totalMarks ? selectedTodo.classwork.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />
 							<div class="grade-box">
-								Grade: <strong>${selectedTodo.submission.marks}</strong>
-								<c:if test="${not empty selectedTodo.classwork.totalMarks}"> / ${selectedTodo.classwork.totalMarks}</c:if>
+								Grade: <strong>${selectedTodo.submission.marks.stripTrailingZeros().toPlainString()}<span class="grades-mark-max">/${todoDetailMax}</span></strong>
 								<c:if test="${not empty selectedTodo.submission.feedback}">
 									<div class="small mt-4">
 										Feedback:
@@ -172,14 +172,14 @@
 					<c:when test="${activeTab == 'assigned'}">
 						<!-- Assigned Category (grouped by No due date, This week, Next week, Later) -->
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle" aria-expanded="true"
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
 								onclick="toggleTodoGroup('todoNoDueList', this)">
 								<span>No due date</span> <span class="todo-group-right">
 									<span class="todo-group-count">${noDueDateItems.size()}</span>
 									<span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
-							<div id="todoNoDueList" class="todo-group-list">
+							<div id="todoNoDueList" class="todo-group-list hidden">
 								<c:choose>
 									<c:when test="${empty noDueDateItems}">
 										<p class="muted small todo-empty-msg">No assignments
@@ -213,13 +213,13 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle" aria-expanded="true"
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
 								onclick="toggleTodoGroup('todoThisWeekList', this)">
 								<span>This week</span> <span class="todo-group-right"> <span
 									class="todo-group-count">${thisWeekItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
-							<div id="todoThisWeekList" class="todo-group-list">
+							<div id="todoThisWeekList" class="todo-group-list hidden">
 								<c:choose>
 									<c:when test="${empty thisWeekItems}">
 										<p class="muted small todo-empty-msg">Nothing due this
@@ -253,13 +253,13 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle" aria-expanded="true"
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
 								onclick="toggleTodoGroup('todoNextWeekList', this)">
 								<span>Next week</span> <span class="todo-group-right"> <span
 									class="todo-group-count">${nextWeekItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
-							<div id="todoNextWeekList" class="todo-group-list">
+							<div id="todoNextWeekList" class="todo-group-list hidden">
 								<c:choose>
 									<c:when test="${empty nextWeekItems}">
 										<p class="muted small todo-empty-msg">Nothing due next
@@ -293,13 +293,13 @@
 						</div>
 
 						<div class="todo-group card mb-16">
-							<button type="button" class="todo-group-toggle" aria-expanded="true"
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
 								onclick="toggleTodoGroup('todoLaterList', this)">
 								<span>Later</span> <span class="todo-group-right"> <span
 									class="todo-group-count">${laterItems.size()}</span> <span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
 								</span>
 							</button>
-							<div id="todoLaterList" class="todo-group-list">
+							<div id="todoLaterList" class="todo-group-list hidden">
 								<c:choose>
 									<c:when test="${empty laterItems}">
 										<p class="muted small todo-empty-msg">No assignments due
@@ -335,16 +335,20 @@
 
 					<c:when test="${activeTab == 'missing'}">
 						<div class="card todo-group">
-							<div class="todo-group-header-static">
-								<span>Missing Assignments</span> <span class="todo-group-count">${missingItems.size()}</span>
-							</div>
-							<c:choose>
-								<c:when test="${empty missingItems}">
-									<p class="muted small todo-empty-msg">Great job — you have
-										no missing assignments!</p>
-								</c:when>
-								<c:otherwise>
-									<div class="todo-group-list">
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
+								onclick="toggleTodoGroup('todoMissingList', this)">
+								<span>Missing Assignments</span> <span class="todo-group-right">
+									<span class="todo-group-count">${missingItems.size()}</span>
+									<span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
+								</span>
+							</button>
+							<div id="todoMissingList" class="todo-group-list hidden">
+								<c:choose>
+									<c:when test="${empty missingItems}">
+										<p class="muted small todo-empty-msg">Great job — you have
+											no missing assignments!</p>
+									</c:when>
+									<c:otherwise>
 										<c:forEach var="item" items="${missingItems}">
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=missing<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
@@ -367,25 +371,28 @@
 													<span class="js-dt">${item.classwork.dueDate}</span></span>
 											</a>
 										</c:forEach>
-									</div>
-								</c:otherwise>
-							</c:choose>
+									</c:otherwise>
+								</c:choose>
+							</div>
 						</div>
 					</c:when>
 
 					<c:otherwise>
 						<div class="card todo-group">
-							<div class="todo-group-header-static">
-								<span>Completed &amp; Submitted</span> <span
-									class="todo-group-count">${doneItems.size()}</span>
-							</div>
-							<c:choose>
-								<c:when test="${empty doneItems}">
-									<p class="muted small todo-empty-msg">You have not
-										submitted any assignments yet.</p>
-								</c:when>
-								<c:otherwise>
-									<div class="todo-group-list">
+							<button type="button" class="todo-group-toggle" aria-expanded="false"
+								onclick="toggleTodoGroup('todoDoneList', this)">
+								<span>Completed &amp; Submitted</span> <span class="todo-group-right">
+									<span class="todo-group-count">${doneItems.size()}</span>
+									<span class="todo-group-chevron" aria-hidden="true">&#9662;</span>
+								</span>
+							</button>
+							<div id="todoDoneList" class="todo-group-list hidden">
+								<c:choose>
+									<c:when test="${empty doneItems}">
+										<p class="muted small todo-empty-msg">You have not
+											submitted any assignments yet.</p>
+									</c:when>
+									<c:otherwise>
 										<c:forEach var="item" items="${doneItems}">
 											<a
 												href="${pageContext.request.contextPath}/todo?tab=done<c:if test='${not empty selectedCourseId}'>&courseId=${selectedCourseId}</c:if>&assignmentId=${item.classwork.id}"
@@ -404,17 +411,16 @@
 														• Submitted <span class="js-dt">${item.submission.submittedAt}</span>
 													</div>
 												</div> <span class="badge ${item.submission.status == 'late' || item.submission.isLate ? 'badge-danger' : ''}"> <c:choose>
-														<c:when test="${not empty item.submission.marks}">${item.submission.marks}<c:if
-																test="${not empty item.classwork.totalMarks}">/${item.classwork.totalMarks}</c:if><c:if test="${item.submission.isLate}"> (Late)</c:if>
+														<c:when test="${not empty item.submission.marks}"><c:set var="todoRowMax" value="${not empty item.classwork.totalMarks ? item.classwork.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />${item.submission.marks.stripTrailingZeros().toPlainString()}/${todoRowMax}<c:if test="${item.submission.isLate}"> (Late)</c:if>
 														</c:when>
 														<c:otherwise>${item.submission.status}</c:otherwise>
 													</c:choose>
 											</span>
 											</a>
 										</c:forEach>
-									</div>
-								</c:otherwise>
-							</c:choose>
+									</c:otherwise>
+								</c:choose>
+							</div>
 						</div>
 					</c:otherwise>
 				</c:choose>

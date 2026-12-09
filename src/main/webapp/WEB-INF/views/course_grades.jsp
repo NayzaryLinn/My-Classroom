@@ -97,12 +97,12 @@
 											</div> <a
 											href="${pageContext.request.contextPath}/courses/${course.id}/classwork/${cw.id}?view=work&from=grades"
 											class="grades-cw-title"><c:out value="${cw.title}" /></a>
-											<div class="grades-cw-cap">
+											<%-- <div class="grades-cw-cap">
 												<c:choose>
 													<c:when test="${not empty cw.totalMarks}">out of ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:when>
 													<c:otherwise>Ungraded</c:otherwise>
 												</c:choose>
-											</div>
+											</div> --%>
 										</th>
 									</c:forEach>
 								</tr>
@@ -125,7 +125,7 @@
 									</td>
 									<c:forEach var="cw" items="${gradableItems}">
 										<td class="grades-cell">
-											<span class="grades-avg-score">${classAverages[cw.id] == '—' ? '-' : classAverages[cw.id]}<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
+											<span class="grades-avg-score">${classAverages[cw.id] == '—' ? '-' : classAverages[cw.id]}<c:if test="${not empty cw.totalMarks}"></c:if></span>
 										</td>
 									</c:forEach>
 								</tr>
@@ -156,13 +156,14 @@
 										<c:forEach var="cw" items="${gradableItems}">
 											<c:set var="cellSub" value="${submissionGrid[st.user.id][cw.id]}" />
 											<c:set var="gradeKey" value="${st.user.id}-${cw.id}" />
+											<c:set var="cwTotalStr" value="${not empty cw.totalMarks ? cw.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />
 											<td class="grades-cell"><c:choose>
 													<c:when
 														test="${not empty cellSub && cellSub.status != 'draft'}">
 														<c:choose>
 															<c:when test="${not empty cellSub.marks}">
 																<div id="gradeSavedView-${gradeKey}" class="grades-saved-row">
-																	<span class="grades-score-fraction">${cellSub.marks.stripTrailingZeros().toPlainString()}<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
+																	<span class="grades-score-fraction">${cellSub.marks.stripTrailingZeros().toPlainString()}<span class="grades-mark-max">/${cwTotalStr}</span></span>
 																	<c:if test="${course.classStatus != 'archived'}">
 																		<div class="ann-menu-wrap">
 																			<button type="button" class="kebab-btn ann-kebab-btn grades-cell-kebab"
@@ -188,16 +189,14 @@
 																		<input type="hidden" name="status" value="graded">
 																		<span class="grades-mark-field">
 																			<input id="gradeMarkInput-${gradeKey}" type="number" step="0.01" min="0"
-																				<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																				max="${cwTotalStr}"
 																				name="marks"
 																				value="${cellSub.marks.stripTrailingZeros().toPlainString()}"
 																				data-saved-marks="${cellSub.marks.stripTrailingZeros().toPlainString()}"
 																				class="grades-mark-input"
 																				aria-label="Marks for ${st.user.fullName} on ${cw.title}"
 																				placeholder="-" required>
-																			<c:if test="${not empty cw.totalMarks}">
-																				<span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
-																			</c:if>
+																			<span class="grades-mark-max">/${cwTotalStr}</span>
 																		</span>
 																		<div class="grades-edit-actions">
 																			<button type="submit" class="btn btn-xs btn-outline grades-save-btn">Save</button>
@@ -209,7 +208,7 @@
 															</c:when>
 															<c:when test="${course.classStatus == 'archived'}">
 																<div class="small">
-																	<span class="grades-score-fraction">-<c:if test="${not empty cw.totalMarks}"><span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if></span>
+																	<span class="grades-score-fraction">-<span class="grades-mark-max">/${cwTotalStr}</span></span>
 																</div>
 															</c:when>
 															<c:otherwise>
@@ -221,14 +220,12 @@
 																	<input type="hidden" name="status" value="graded">
 																	<span class="grades-mark-field">
 																		<input type="number" step="0.01" min="0"
-																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			max="${cwTotalStr}"
 																			name="marks" value=""
 																			class="grades-mark-input"
 																			aria-label="Marks for ${st.user.fullName} on ${cw.title}"
 																			placeholder="-" required>
-																		<c:if test="${not empty cw.totalMarks}">
-																			<span class="grades-mark-max">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
-																		</c:if>
+																		<span class="grades-mark-max">/${cwTotalStr}</span>
 																	</span>
 																	<button type="submit" class="btn btn-xs btn-outline grades-save-btn">Save</button>
 																</form>

@@ -188,16 +188,13 @@
 													</div>
 												</div>
 												<div class="roster-grade">
+													<c:set var="cwTotalStr" value="${not empty cw.totalMarks ? cw.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />
 													<c:choose>
 														<c:when test="${not empty stSub && not empty stSub.marks}">
-															<strong>${stSub.marks.stripTrailingZeros().toPlainString()}</strong><c:if
-																test="${not empty cw.totalMarks}">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>
+															<strong>${stSub.marks.stripTrailingZeros().toPlainString()}</strong><span class="muted xsmall">/${cwTotalStr}</span>
 														</c:when>
 														<c:otherwise>
-															<span class="muted">-</span><c:if
-																test="${not empty cw.totalMarks}">
-																<span class="muted xsmall">/${cw.totalMarks.stripTrailingZeros().toPlainString()}</span>
-															</c:if>
+															<span class="muted">-</span><span class="muted xsmall">/${cwTotalStr}</span>
 														</c:otherwise>
 													</c:choose>
 												</div>
@@ -394,12 +391,13 @@
 														</div>
 													</div>
 
+													<c:set var="cwTotalStr" value="${not empty cw.totalMarks ? cw.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />
 													<c:choose>
 														<c:when test="${course.classStatus == 'archived'}">
 															<div class="mt-12 muted xsmall">
 																<c:choose>
 																	<c:when test="${not empty sub.marks}">
-																		Grade: <strong>${sub.marks.stripTrailingZeros().toPlainString()}</strong><c:if test="${not empty cw.totalMarks}"> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>
+																		Grade: <strong>${sub.marks.stripTrailingZeros().toPlainString()}/${cwTotalStr}</strong>
 																		<c:if test="${not empty sub.feedback}"> &bull; <c:out value="${sub.feedback}" /></c:if>
 																	</c:when>
 																	<c:otherwise>Grading is disabled while this class is archived.</c:otherwise>
@@ -412,7 +410,7 @@
 																	<div id="workGradeSaved-${sub.id}" class="work-grade-saved mt-16">
 																		<div class="work-grade-summary">
 																			<span class="muted xsmall">Marks:</span>
-																			<strong>${sub.marks.stripTrailingZeros().toPlainString()}</strong><c:if test="${not empty cw.totalMarks}"><span class="muted xsmall"> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</span></c:if>
+																			<strong>${sub.marks.stripTrailingZeros().toPlainString()}<span class="muted xsmall">/${cwTotalStr}</span></strong>
 																			<c:if test="${not empty sub.feedback}">
 																				<div class="muted xsmall mt-4">Feedback: <c:out value="${sub.feedback}" /></div>
 																			</c:if>
@@ -437,11 +435,11 @@
 																			value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>#sub-${sub.id}">
 																		<input type="hidden" name="status" value="graded">
 																		<input id="workMarkInput-${sub.id}" type="number" step="0.01" min="0"
-																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			max="${cwTotalStr}"
 																			name="marks"
 																			value="${sub.marks.stripTrailingZeros().toPlainString()}"
 																			data-saved-marks="${sub.marks.stripTrailingZeros().toPlainString()}"
-																			placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>"
+																			placeholder="Marks / ${cwTotalStr}"
 																			required>
 																		<input id="workFeedbackInput-${sub.id}" type="text" name="feedback"
 																			value="<c:out value='${sub.feedback}'/>"
@@ -462,9 +460,9 @@
 																			value="/courses/${course.id}/classwork/${cw.id}?view=work&status=${statusFilter}<c:if test='${not empty fromSource}'>&from=${fromSource}</c:if>#sub-${sub.id}">
 																		<input type="hidden" name="status" value="graded">
 																		<input type="number" step="0.01" min="0"
-																			<c:if test="${not empty cw.totalMarks}">max="${cw.totalMarks.stripTrailingZeros().toPlainString()}"</c:if>
+																			max="${cwTotalStr}"
 																			name="marks" value=""
-																			placeholder="Marks<c:if test='${not empty cw.totalMarks}'> / ${cw.totalMarks.stripTrailingZeros().toPlainString()}</c:if>"
+																			placeholder="Marks / ${cwTotalStr}"
 																			required>
 																		<input type="text" name="feedback"
 																			value="<c:out value='${sub.feedback}'/>"
@@ -673,6 +671,7 @@
 				<div class="detail-sidebar">
 							<c:set var="isSubmitted" value="${not empty mySubmission && mySubmission.status != 'draft'}" />
 							<c:set var="isUnsubmittedState" value="${not empty mySubmission && mySubmission.status == 'draft' && not empty mySubmission.firstSubmittedAt}" />
+							<c:set var="isGradedState" value="${not empty mySubmission && (mySubmission.status == 'graded' || not empty mySubmission.marks)}" />
 							<div class="card">
 								<div class="form-row-between">
 									<h3>${cw.type == 'question' ? 'Your Answer' : 'Your Work'}</h3>
@@ -709,9 +708,9 @@
 
 								<c:if
 									test="${not empty mySubmission && not empty mySubmission.marks}">
+									<c:set var="studentTotalStr" value="${not empty cw.totalMarks ? cw.totalMarks.stripTrailingZeros().toPlainString() : '100'}" />
 									<div class="grade-box">
-										Grade: <strong>${mySubmission.marks}</strong>
-										<c:if test="${not empty cw.totalMarks}"> / ${cw.totalMarks}</c:if>
+										Grade: <strong>${mySubmission.marks.stripTrailingZeros().toPlainString()}<span class="grades-mark-max">/${studentTotalStr}</span></strong>
 										<c:if test="${not empty mySubmission.feedback}">
 											<div class="small mt-4">
 												Feedback:
@@ -751,6 +750,11 @@
 												<div class="alert alert-error mt-12">
 													You have been muted by your teacher and cannot resubmit or modify submissions in this class.
 												</div>
+											</c:when>
+											<c:when test="${isGradedState}">
+												<p class="muted small mt-12">
+													This submission has been graded and cannot be unsubmitted.
+												</p>
 											</c:when>
 											<c:when test="${isLocked}">
 												<div class="alert alert-error mt-12">
@@ -890,7 +894,7 @@
 	</div>
 
 	<!-- Student Unsubmit Confirmation Modal -->
-	<c:if test="${!isTeacher && course.classStatus != 'archived' && !membership.isMuted && not empty mySubmission && mySubmission.status != 'draft' && !isLocked}">
+	<c:if test="${!isTeacher && course.classStatus != 'archived' && !membership.isMuted && not empty mySubmission && mySubmission.status != 'draft' && mySubmission.status != 'graded' && empty mySubmission.marks && !isLocked}">
 		<div id="unsubmitConfirmModal" class="modal hidden">
 			<div class="modal-content">
 				<div class="modal-header">
