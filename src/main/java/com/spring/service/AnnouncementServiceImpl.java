@@ -120,6 +120,9 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
 			throw new SecurityException("Not authorized to edit this announcement.");
 		}
+		if (Boolean.TRUE.equals(membership.getIsMuted())) {
+			throw new SecurityException("You have been muted by the teacher and cannot edit announcements.");
+		}
 		CourseServiceImpl.verifyCourseActive(announcement.getCourse());
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
@@ -146,6 +149,9 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 				currentUser.getId());
 		if (membership == null || membership.getStatus() != CourseMemberEntity.MemberStatus.active) {
 			throw new SecurityException("Not authorized to delete this announcement.");
+		}
+		if (Boolean.TRUE.equals(membership.getIsMuted())) {
+			throw new SecurityException("You have been muted by the teacher and cannot delete announcements.");
 		}
 		CourseServiceImpl.verifyCourseActive(announcement.getCourse());
 		boolean isAuthor = announcement.getPostedBy().getId().equals(currentUser.getId());

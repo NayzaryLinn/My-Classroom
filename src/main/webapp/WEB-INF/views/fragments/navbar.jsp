@@ -22,7 +22,7 @@
 		</c:if>
 	</div>
 
-	<c:if test="${not empty course}">
+	<c:if test="${not empty course && (isTeacher || empty membership || !membership.isMuted)}">
 		<div class="navbar-tabs">
 			<a
 				href="${pageContext.request.contextPath}/courses/${course.id}/stream"

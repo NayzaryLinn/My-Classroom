@@ -32,14 +32,18 @@ public class PeopleController {
 			return "redirect:/dashboard";
 		}
 
+		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		if (!isTeacher && Boolean.TRUE.equals(membership.getIsMuted())) {
+			redirectAttributes.addFlashAttribute("errorMessage",
+					"You have been muted by your teacher and cannot view course activities or perform actions in this class.");
+			return "redirect:/courses/" + courseId + "/stream";
+		}
 		CourseEntity course = courseService.findById(courseId);
 		List<CourseMemberEntity> allMembers = courseService.getCourseMembers(courseId);
 		List<CourseMemberEntity> teachers = allMembers.stream()
 				.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.teacher).collect(Collectors.toList());
 		List<CourseMemberEntity> students = allMembers.stream()
 				.filter(m -> m.getMemberRole() == CourseMemberEntity.MemberRole.student).collect(Collectors.toList());
-
-		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		model.addAttribute("course", course);
 		model.addAttribute("membership", membership);
 		model.addAttribute("isTeacher", isTeacher);

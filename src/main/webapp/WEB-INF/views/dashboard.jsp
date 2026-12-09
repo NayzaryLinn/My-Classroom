@@ -232,6 +232,9 @@
 										<a
 											href="${pageContext.request.contextPath}/courses/${c.id}/stream"
 											class="btn btn-sm btn-primary"> Open Class </a>
+										<c:if test="${!isCourseTeacher && mutedCourseIds.contains(c.id)}">
+											<span class="badge badge-danger">Muted</span>
+										</c:if>
 										<c:if test="${isCourseTeacher}">
 											<form
 												action="${pageContext.request.contextPath}/courses/${c.id}/archive"

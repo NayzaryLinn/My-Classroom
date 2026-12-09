@@ -111,6 +111,9 @@ public class CommentServiceImpl implements CommentService {
 		if (m == null || m.getStatus() != CourseMemberEntity.MemberStatus.active) {
 			throw new SecurityException("Not authorized to delete this comment.");
 		}
+		if (Boolean.TRUE.equals(m.getIsMuted())) {
+			throw new SecurityException("You are muted and cannot perform actions in this class.");
+		}
 		boolean isAuthor = comment.getUser().getId().equals(currentUser.getId());
 		boolean isTeacher = m.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
 		if (!isAuthor && !isTeacher) {

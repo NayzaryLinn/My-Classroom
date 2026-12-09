@@ -95,7 +95,18 @@
 				</c:if>
 			</div>
 
-			<div class="stream-layout">
+			<c:choose>
+				<c:when test="${isMutedStudent || (!isTeacher && membership.isMuted)}">
+					<div class="empty-state mt-16">
+						<h3>Access Restricted</h3>
+						<p>You have been muted by your teacher. You can no longer view course activities or perform actions in this class.</p>
+						<div class="mt-16">
+							<a href="${pageContext.request.contextPath}/dashboard" class="btn btn-sm btn-primary">Back to Classes</a>
+						</div>
+					</div>
+				</c:when>
+				<c:otherwise>
+					<div class="stream-layout">
 				<!-- Left Sidebar -->
 				<div class="stream-sidebar">
 					<c:if test="${isTeacher}">
@@ -703,6 +714,8 @@
 					</c:choose>
 				</div>
 			</div>
+				</c:otherwise>
+			</c:choose>
 		</main>
 	</div>
 

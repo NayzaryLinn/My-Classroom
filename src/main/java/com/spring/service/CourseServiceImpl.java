@@ -19,8 +19,10 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -265,6 +267,19 @@ public class CourseServiceImpl implements CourseService {
 			roleMap.put(cm.getCourse().getId(), cm.getMemberRole().name());
 		}
 		return roleMap;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Set<Integer> getMutedCourseIds(Integer userId) {
+		Set<Integer> mutedIds = new HashSet<>();
+		for (CourseMemberEntity cm : courseRepository.findActiveMembershipsByUserId(userId)) {
+			if (cm.getMemberRole() == CourseMemberEntity.MemberRole.student
+					&& Boolean.TRUE.equals(cm.getIsMuted())) {
+				mutedIds.add(cm.getCourse().getId());
+			}
+		}
+		return mutedIds;
 	}
 
 	@Override

@@ -37,12 +37,17 @@ public class CalendarController {
 		List<CourseEntity> activeCourses = courseService.getActiveCourses(user.getId());
 		List<CourseEntity> archivedCourses = courseService.getArchivedCourses(user.getId());
 		Map<Integer, String> courseRoleMap = courseService.getUserCourseRoleMap(user.getId());
+		Set<Integer> mutedCourseIds = courseService.getMutedCourseIds(user.getId());
+		List<CourseEntity> calendarCourses = activeCourses.stream()
+				.filter(c -> !mutedCourseIds.contains(c.getId())).collect(Collectors.toList());
+		Set<Integer> allowedCourseIds = calendarCourses.stream().map(CourseEntity::getId).collect(Collectors.toSet());
+		Integer selectedCourseId = (courseId != null && allowedCourseIds.contains(courseId)) ? courseId : null;
 
 		List<Integer> targetCourseIds;
-		if (courseId != null) {
-			targetCourseIds = Collections.singletonList(courseId);
+		if (selectedCourseId != null) {
+			targetCourseIds = Collections.singletonList(selectedCourseId);
 		} else {
-			targetCourseIds = activeCourses.stream().map(CourseEntity::getId).collect(Collectors.toList());
+			targetCourseIds = new ArrayList<>(allowedCourseIds);
 		}
 
 		List<ClassworkEntity> allItems = classworkService.getClassworkForCourses(targetCourseIds).stream()
@@ -86,10 +91,11 @@ public class CalendarController {
 
 		model.addAttribute("activeNav", "calendar");
 		model.addAttribute("activeCourses", activeCourses);
+		model.addAttribute("calendarCourses", calendarCourses);
 		model.addAttribute("archivedCourses", archivedCourses);
 		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
 		model.addAttribute("courseRoleMap", courseRoleMap);
-		model.addAttribute("selectedCourseId", courseId);
+		model.addAttribute("selectedCourseId", selectedCourseId);
 		model.addAttribute("currentMonth", currentMonth.toString());
 		model.addAttribute("prevMonth", currentMonth.minusMonths(1).toString());
 		model.addAttribute("nextMonth", currentMonth.plusMonths(1).toString());

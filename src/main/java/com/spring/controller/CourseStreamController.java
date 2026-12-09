@@ -56,66 +56,78 @@ public class CourseStreamController {
 		}
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		boolean isMutedStudent = !isTeacher && Boolean.TRUE.equals(membership.getIsMuted());
 		CourseEntity course = courseService.findById(courseId);
-		List<AnnouncementEntity> announcements = announcementService.getVisibleCourseAnnouncements(courseId,
-				user.getId());
-		Set<Integer> visibleAnnouncementIds = announcements.stream().map(AnnouncementEntity::getId)
-				.collect(Collectors.toSet());
-		List<CommentEntity> allComments = commentService.getAllCourseComments(courseId).stream()
-				.filter(c -> c.getTargetType() != CommentEntity.TargetType.announcement
-						|| (c.getTargetId() != null && visibleAnnouncementIds.contains(c.getTargetId())))
-				.collect(Collectors.toList());
-		List<ClassworkEntity> allCourseClasswork = classworkService.getCourseClasswork(courseId).stream()
-				.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
-				.collect(Collectors.toList());
-
-		List<StreamFeedItem> streamFeed = new ArrayList<>();
-		for (AnnouncementEntity ann : announcements) {
-			streamFeed.add(new StreamFeedItem(ann, null));
-		}
-		for (ClassworkEntity cw : allCourseClasswork) {
-			streamFeed.add(new StreamFeedItem(null, cw));
-		}
-		streamFeed.sort((a, b) -> {
-			LocalDateTime ta = a.getStreamSortAt();
-			LocalDateTime tb = b.getStreamSortAt();
-			int cmp = (tb != null && ta != null) ? tb.compareTo(ta) : 0;
-			if (cmp != 0) {
-				return cmp;
-			}
-			return Integer.compare(b.getSortId(), a.getSortId());
-		});
-
-		LocalDateTime now = LocalDateTime.now();
+		List<AnnouncementEntity> announcements;
+		List<CommentEntity> allComments;
+		List<StreamFeedItem> streamFeed;
 		List<ClassworkEntity> upcomingClasswork;
-		if (isTeacher) {
-			upcomingClasswork = allCourseClasswork.stream()
-					.filter(cw -> cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
-					.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
-					.collect(Collectors.toList());
+
+		if (isMutedStudent) {
+			announcements = Collections.emptyList();
+			allComments = Collections.emptyList();
+			streamFeed = Collections.emptyList();
+			upcomingClasswork = Collections.emptyList();
 		} else {
-			Map<Integer, SubmissionEntity> submissionMap = new HashMap<>();
-			for (SubmissionEntity sub : submissionService.getStudentSubmissionsForCourses(user.getId(),
-					Collections.singletonList(courseId))) {
-				if (sub.getClasswork() != null) {
-					submissionMap.put(sub.getClasswork().getId(), sub);
-				}
-			}
-			upcomingClasswork = allCourseClasswork.stream()
-					.filter(cw -> cw.getStatus() == ClassworkEntity.ClassworkStatus.published
-							&& cw.getType() == ClassworkEntity.ClassworkType.assignment
-							&& cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
-					.filter(cw -> {
-						SubmissionEntity sub = submissionMap.get(cw.getId());
-						return sub == null || sub.getStatus() == SubmissionEntity.SubmissionStatus.draft;
-					})
-					.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
+			announcements = announcementService.getVisibleCourseAnnouncements(courseId, user.getId());
+			Set<Integer> visibleAnnouncementIds = announcements.stream().map(AnnouncementEntity::getId)
+					.collect(Collectors.toSet());
+			allComments = commentService.getAllCourseComments(courseId).stream()
+					.filter(c -> c.getTargetType() != CommentEntity.TargetType.announcement
+							|| (c.getTargetId() != null && visibleAnnouncementIds.contains(c.getTargetId())))
 					.collect(Collectors.toList());
+			List<ClassworkEntity> allCourseClasswork = classworkService.getCourseClasswork(courseId).stream()
+					.filter(cw -> isTeacher || cw.getStatus() == ClassworkEntity.ClassworkStatus.published)
+					.collect(Collectors.toList());
+
+			streamFeed = new ArrayList<>();
+			for (AnnouncementEntity ann : announcements) {
+				streamFeed.add(new StreamFeedItem(ann, null));
+			}
+			for (ClassworkEntity cw : allCourseClasswork) {
+				streamFeed.add(new StreamFeedItem(null, cw));
+			}
+			streamFeed.sort((a, b) -> {
+				LocalDateTime ta = a.getStreamSortAt();
+				LocalDateTime tb = b.getStreamSortAt();
+				int cmp = (tb != null && ta != null) ? tb.compareTo(ta) : 0;
+				if (cmp != 0) {
+					return cmp;
+				}
+				return Integer.compare(b.getSortId(), a.getSortId());
+			});
+
+			LocalDateTime now = LocalDateTime.now();
+			if (isTeacher) {
+				upcomingClasswork = allCourseClasswork.stream()
+						.filter(cw -> cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
+						.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
+						.collect(Collectors.toList());
+			} else {
+				Map<Integer, SubmissionEntity> submissionMap = new HashMap<>();
+				for (SubmissionEntity sub : submissionService.getStudentSubmissionsForCourses(user.getId(),
+						Collections.singletonList(courseId))) {
+					if (sub.getClasswork() != null) {
+						submissionMap.put(sub.getClasswork().getId(), sub);
+					}
+				}
+				upcomingClasswork = allCourseClasswork.stream()
+						.filter(cw -> cw.getStatus() == ClassworkEntity.ClassworkStatus.published
+								&& cw.getType() == ClassworkEntity.ClassworkType.assignment
+								&& cw.getDueDate() != null && !cw.getDueDate().isBefore(now))
+						.filter(cw -> {
+							SubmissionEntity sub = submissionMap.get(cw.getId());
+							return sub == null || sub.getStatus() == SubmissionEntity.SubmissionStatus.draft;
+						})
+						.sorted(Comparator.comparing(ClassworkEntity::getDueDate))
+						.collect(Collectors.toList());
+			}
 		}
 
 		model.addAttribute("course", course);
 		model.addAttribute("membership", membership);
 		model.addAttribute("isTeacher", isTeacher);
+		model.addAttribute("isMutedStudent", isMutedStudent);
 		if (isTeacher) {
 			model.addAttribute("courseMembers", courseService.getCourseMembers(courseId));
 		}

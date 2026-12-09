@@ -41,9 +41,11 @@ public class TodoController {
 		List<CourseEntity> activeCourses = courseService.getActiveCourses(user.getId());
 		List<CourseEntity> archivedCourses = courseService.getArchivedCourses(user.getId());
 		Map<Integer, String> courseRoleMap = courseService.getUserCourseRoleMap(user.getId());
+		Set<Integer> mutedCourseIds = courseService.getMutedCourseIds(user.getId());
 
 		List<CourseEntity> enrolledCourses = activeCourses.stream()
-				.filter(c -> "student".equals(courseRoleMap.get(c.getId()))).collect(Collectors.toList());
+				.filter(c -> "student".equals(courseRoleMap.get(c.getId())) && !mutedCourseIds.contains(c.getId()))
+				.collect(Collectors.toList());
 
 		Set<Integer> enrolledCourseIds = enrolledCourses.stream().map(CourseEntity::getId).collect(Collectors.toSet());
 		Integer selectedCourseId = (courseId != null && enrolledCourseIds.contains(courseId)) ? courseId : null;

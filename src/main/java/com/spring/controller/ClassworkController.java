@@ -53,6 +53,11 @@ public class ClassworkController {
 		}
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		if (!isTeacher && Boolean.TRUE.equals(membership.getIsMuted())) {
+			redirectAttributes.addFlashAttribute("errorMessage",
+					"You have been muted by your teacher and cannot view course activities or perform actions in this class.");
+			return "redirect:/courses/" + courseId + "/stream";
+		}
 		CourseEntity course = courseService.findById(courseId);
 		List<ClassworkTopicEntity> topics = classworkService.getCourseTopics(courseId);
 		List<ClassworkEntity> classworkList = classworkService.getCourseClasswork(courseId).stream()
@@ -190,6 +195,11 @@ public class ClassworkController {
 		}
 
 		boolean isTeacher = membership.getMemberRole() == CourseMemberEntity.MemberRole.teacher;
+		if (!isTeacher && Boolean.TRUE.equals(membership.getIsMuted())) {
+			redirectAttributes.addFlashAttribute("errorMessage",
+					"You have been muted by your teacher and cannot view course activities or perform actions in this class.");
+			return "redirect:/courses/" + courseId + "/stream";
+		}
 		ClassworkEntity cw = classworkService.findById(id);
 		if (cw == null || !cw.getCourse().getId().equals(courseId)
 				|| (!isTeacher && cw.getStatus() != ClassworkEntity.ClassworkStatus.published)) {

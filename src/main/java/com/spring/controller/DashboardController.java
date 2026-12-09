@@ -36,6 +36,7 @@ public class DashboardController {
 		model.addAttribute("activeCourses", activeCourses);
 		model.addAttribute("archivedCourses", archivedCourses);
 		model.addAttribute("courseRoleMap", courseService.getUserCourseRoleMap(user.getId()));
+		model.addAttribute("mutedCourseIds", courseService.getMutedCourseIds(user.getId()));
 		model.addAttribute("courseTeachersMap", courseService.getCourseTeachersDisplayMap(allCourses));
 		model.addAttribute("invitations", courseService.getPendingInvitationsForUser(user.getEmail()));
 		model.addAttribute("courseDTO", new CourseDTO());

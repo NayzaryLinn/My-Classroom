@@ -38,7 +38,7 @@
 					<select name="courseId" onchange="this.form.submit()"
 						aria-label="Filter calendar by class" class="calendar-course-select">
 						<option value="">All Classes</option>
-						<c:forEach var="c" items="${activeCourses}">
+						<c:forEach var="c" items="${calendarCourses}">
 							<option value="${c.id}"
 								${selectedCourseId == c.id ? 'selected' : ''}>
 								<c:out value="${c.courseName}" />
